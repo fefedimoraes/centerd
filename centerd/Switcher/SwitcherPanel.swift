@@ -71,12 +71,14 @@ public final class SwitcherPanel: NSPanel {
     public override var canBecomeKey: Bool { false }
     public override var canBecomeMain: Bool { false }
 
-    /// Sizes the panel to fit its content, centers it on the display containing the mouse,
-    /// and fades it in.
-    func present() {
+    /// Sizes the panel to fit its content, centers it on the display chosen by `placement`, and
+    /// fades it in.
+    func present(placement: HUDPlacement = .mouseScreen) {
+        // Force a layout pass so `fittingSize` reflects the latest content (e.g. after appearance
+        // or filter changes) rather than a stale measurement.
+        hostingView.layoutSubtreeIfNeeded()
         let fitting = hostingView.fittingSize
-        let mouseLocation = NSEvent.mouseLocation
-        let screen = NSScreen.screens.first { $0.frame.contains(mouseLocation) } ?? NSScreen.main
+        let screen = SwitcherPanel.targetScreen(for: placement)
         let visibleFrame = screen?.visibleFrame ?? NSRect(x: 0, y: 0, width: fitting.width, height: fitting.height)
 
         let origin = NSPoint(
@@ -90,6 +92,18 @@ public final class SwitcherPanel: NSPanel {
         NSAnimationContext.runAnimationGroup { context in
             context.duration = 0.15
             animator().alphaValue = 1
+        }
+    }
+
+    /// Resolves the screen the HUD should appear on for the given placement.
+    private static func targetScreen(for placement: HUDPlacement) -> NSScreen? {
+        switch placement {
+        case .mouseScreen:
+            let mouse = NSEvent.mouseLocation
+            return NSScreen.screens.first { $0.frame.contains(mouse) } ?? NSScreen.main
+        case .menuBarScreen:
+            // The screen owning the menu bar is, by AppKit convention, `screens.first`.
+            return NSScreen.screens.first ?? NSScreen.main
         }
     }
 

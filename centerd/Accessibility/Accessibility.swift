@@ -2,19 +2,19 @@ import Cocoa
 
 public protocol Accessibility {
 
-    func isProcessTrusted() -> Bool
+    nonisolated func isProcessTrusted() -> Bool
 
-    func promptForAccessbility()
+    nonisolated func promptForAccessbility()
 
 }
 
 public class SystemAccessibility: Accessibility {
 
-    public func isProcessTrusted() -> Bool {
+    public nonisolated func isProcessTrusted() -> Bool {
         return AXIsProcessTrusted()
     }
 
-    public func promptForAccessbility() {
+    public nonisolated func promptForAccessbility() {
         let options: NSDictionary = [
             kAXTrustedCheckOptionPrompt.takeRetainedValue() as NSString: true
         ]

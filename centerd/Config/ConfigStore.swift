@@ -1,9 +1,15 @@
 import Foundation
 
-public protocol ConfigStore {
+public protocol ConfigStore: AnyObject {
 
     /// The most recently loaded configuration, or `Config.default` if none has loaded successfully.
     var current: Config { get }
+
+    /// The on-disk location of the configuration file (whether or not it currently exists).
+    var fileURL: URL { get }
+
+    /// `true` when a configuration file exists on disk.
+    var fileExists: Bool { get }
 
     /// Invoked on the main queue whenever a reload produces a new configuration.
     var onChange: ((Config) -> Void)? { get set }
@@ -11,6 +17,16 @@ public protocol ConfigStore {
     /// Synchronously reads and decodes the config file, updating `current` on success.
     /// On failure the previous `current` is kept (the agent never crashes on bad config).
     func reload()
+
+    /// Persists the given configuration to disk (creating the directory if needed), updates
+    /// `current`, and fires `onChange` if it differs from the previous configuration.
+    @discardableResult
+    func save(_ config: Config) -> Bool
+
+    /// Writes `Config.default` to disk if no configuration file exists yet, so first-run users
+    /// have a valid file to edit. Returns `true` if a file was created.
+    @discardableResult
+    func createDefaultIfMissing() -> Bool
 
     /// Begins watching the config file's parent directory for changes.
     /// No-op when the current configuration disables `hot-reload-config`.
@@ -23,7 +39,7 @@ public protocol ConfigStore {
 
 public final class FileConfigStore: ConfigStore {
 
-    private let fileURL: URL
+    public let fileURL: URL
     private let directoryURL: URL
 
     private var config: Config = .default
@@ -34,12 +50,52 @@ public final class FileConfigStore: ConfigStore {
     public var current: Config { config }
     public var onChange: ((Config) -> Void)?
 
+    public var fileExists: Bool {
+        FileManager.default.fileExists(atPath: fileURL.path)
+    }
+
     init() {
         let configDirectory = FileManager.default.homeDirectoryForCurrentUser
             .appendingPathComponent(".config", isDirectory: true)
             .appendingPathComponent("centerd", isDirectory: true)
         self.directoryURL = configDirectory
         self.fileURL = configDirectory.appendingPathComponent("config.json", isDirectory: false)
+    }
+
+    /// A JSON encoder producing stable, human-friendly output: pretty-printed, key-sorted, and
+    /// without escaping the slashes in bundle identifiers.
+    private static func makeEncoder() -> JSONEncoder {
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]
+        return encoder
+    }
+
+    @discardableResult
+    public func save(_ config: Config) -> Bool {
+        do {
+            try FileManager.default.createDirectory(
+                at: directoryURL, withIntermediateDirectories: true)
+            let data = try FileConfigStore.makeEncoder().encode(config)
+            // Atomic write so the directory watcher never observes a half-written file.
+            try data.write(to: fileURL, options: .atomic)
+        } catch {
+            NSLog("centerd: failed to save config to \(fileURL.path): \(error)")
+            return false
+        }
+
+        let changed = config != self.config
+        self.config = config
+        if changed {
+            onChange?(config)
+        }
+        return true
+    }
+
+    @discardableResult
+    public func createDefaultIfMissing() -> Bool {
+        guard !fileExists else { return false }
+        NSLog("centerd: no config file at \(fileURL.path); generating a default one")
+        return save(.default)
     }
 
     public func reload() {

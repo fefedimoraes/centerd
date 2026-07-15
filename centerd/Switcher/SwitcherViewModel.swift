@@ -17,4 +17,13 @@ public final class SwitcherViewModel: ObservableObject {
     @Published var items: [SwitcherItem] = []
     @Published var selection: Int = 0
 
+    /// The active type-to-filter query, shown in the header when non-empty.
+    @Published var filter: String = ""
+
+    /// The window that is currently active/frontmost, marked in the list as "current".
+    @Published var currentWindowId: CGWindowID?
+
+    /// Cosmetic settings applied to the HUD (scale, theme, truncation).
+    @Published var appearance: Appearance = .default
+
 }

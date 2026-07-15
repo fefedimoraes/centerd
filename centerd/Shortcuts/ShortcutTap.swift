@@ -2,7 +2,7 @@ import Cocoa
 import CoreGraphics
 
 /// A resolved binding: a parsed shortcut plus the application it should target.
-nonisolated public struct ShortcutBinding {
+nonisolated public struct ShortcutBinding: Sendable {
 
     /// The display name of the bound application (e.g. `"Google Chrome"`).
     let displayName: String
@@ -19,9 +19,17 @@ nonisolated public struct ShortcutBinding {
 @MainActor
 public protocol ShortcutTapDelegate: AnyObject {
 
-    /// A configured shortcut's full chord (modifiers + main key) was pressed.
-    /// Fires on every matching key-down while the modifiers are held.
+    /// Whether a switching session is currently active (the HUD is shown or pending). While active,
+    /// the tap routes every key-down to `sessionKeyDown` instead of matching bindings, so keys can
+    /// drive cycling, filtering, and in-HUD actions.
+    var isSessionActive: Bool { get }
+
+    /// A configured shortcut's full chord (modifiers + main key) was pressed while idle.
     func shortcutTriggered(_ binding: ShortcutBinding)
+
+    /// A key was pressed while a session is active. `character` is the layout-independent lowercased
+    /// character (if any); `keyCode` is the hardware key code. Returns `true` to swallow the event.
+    func sessionKeyDown(character: Character?, keyCode: Int64, flags: CGEventFlags) -> Bool
 
     /// The modifiers of the most recently triggered shortcut were released.
     func modifiersReleased()
@@ -121,16 +129,29 @@ public final class SystemShortcutTap: ShortcutTap {
             return Unmanaged.passUnretained(event)
         }
 
-        // keyDown: match against configured shortcuts using the layout-independent character.
-        guard let character = NSEvent(cgEvent: event)?.charactersIgnoringModifiers?.lowercased().first,
-            let binding = matchingBinding(character: character, flags: event.flags)
-        else {
-            return Unmanaged.passUnretained(event)
-        }
+        // keyDown. The layout-independent character (nil for keys like arrows/escape).
+        let character = NSEvent(cgEvent: event)?.charactersIgnoringModifiers?.lowercased().first
+        let keyCode = event.getIntegerValueField(.keyboardEventKeycode)
+        let flags = event.flags
+        let passthrough = Unmanaged.passUnretained(event)
 
-        engagedModifiers = binding.shortcut.modifiers
-        MainActor.assumeIsolated { delegate?.shortcutTriggered(binding) }
-        return nil  // swallow: the focused app must not also receive this key
+        return MainActor.assumeIsolated { () -> Unmanaged<CGEvent>? in
+            guard let delegate else { return passthrough }
+
+            // While a session is live, every key-down drives the switcher (cycle/filter/action).
+            if delegate.isSessionActive {
+                return delegate.sessionKeyDown(character: character, keyCode: keyCode, flags: flags)
+                    ? nil : passthrough
+            }
+
+            // Otherwise, match against configured shortcuts to (possibly) begin a session.
+            guard let character, let binding = matchingBinding(character: character, flags: flags) else {
+                return passthrough
+            }
+            engagedModifiers = binding.shortcut.modifiers
+            delegate.shortcutTriggered(binding)
+            return nil  // swallow: the focused app must not also receive this key
+        }
     }
 
     nonisolated private func matchingBinding(character: Character, flags: CGEventFlags) -> ShortcutBinding? {
