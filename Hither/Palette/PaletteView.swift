@@ -21,8 +21,15 @@ struct PaletteView: View {
     @Namespace private var glassNamespace
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    @Environment(\.colorSchemeContrast) private var colorSchemeContrast
 
-    private var theme: ResolvedTheme { model.appearance.resolved }
+    /// Adjusted for Reduce Transparency / Increase Contrast (a custom color theme can't honor those on
+    /// its own; the Follow-System glass path already adapts). Resolved once per `body` evaluation.
+    private var theme: ResolvedTheme {
+        model.appearance.resolved.adjustedForAccessibility(
+            reduceTransparency: reduceTransparency, increaseContrast: colorSchemeContrast == .increased)
+    }
     /// Search Switch honors its own appearance's size + transparency (independent of the switcher HUD).
     private var scale: CGFloat { CGFloat(model.appearance.scale) }
 

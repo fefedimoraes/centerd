@@ -68,6 +68,22 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         presentWhatsNewIfUpdated()
     }
 
+    /// Re-launching an already-running instance opens Settings (the Ice convention): the FIRST launch
+    /// just installs the menu-bar item — `applicationDidFinishLaunching` runs and this does NOT fire — so
+    /// there's no unwanted window on first open; but a second `open` (Finder/Dock/Spotlight/`open -a`,
+    /// which macOS routes to the live instance for an `LSUIElement` app rather than spawning a copy) has
+    /// nowhere to go by default, so we surface Settings. When permissions aren't granted yet, onboarding
+    /// is the more useful surface — mirror what the menu-bar "Grant Permissions…"/relaunch would do.
+    /// Returning `true` tells AppKit we handled the reopen.
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows: Bool) -> Bool {
+        if permissions.allGranted {
+            showSettingsWindow()
+        } else {
+            showOnboarding()
+        }
+        return true
+    }
+
     func applicationWillTerminate(_ notification: Notification) {
         pollTimer?.invalidate()
         tapWatchdog?.invalidate()
@@ -217,9 +233,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private func showWhatsNewWindow() {
         if whatsNewWindow == nil {
             // Same NSHostingView-in-a-plain-window pattern as onboarding (not
-            // NSWindow(contentViewController:), whose content-size auto-negotiation can loop).
+            // NSWindow(contentViewController:), whose content-size auto-negotiation can loop). The
+            // hosting view is wrapped in a pinned container rather than set as `contentView` directly, so
+            // its autoresizing-mask frame constraints can't fight SwiftUI's content constraints and
+            // re-run the update-constraints pass to the "more passes than views" throw — the same
+            // construction SwitcherPanel/PalettePanel use (they never hit this crash).
             let hosting = NSHostingView(
                 rootView: WhatsNewView { [weak self] in self?.whatsNewWindow?.close() })
+            hosting.translatesAutoresizingMaskIntoConstraints = false
             let window = NSWindow(
                 contentRect: NSRect(x: 0, y: 0, width: 460, height: 460),
                 styleMask: [.titled, .closable],
@@ -228,9 +249,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             )
             window.title = "What's New in Hither"
             window.isReleasedWhenClosed = false
-            window.contentView = hosting
+            let container = NSView()
+            container.addSubview(hosting)
+            NSLayoutConstraint.activate([
+                hosting.leadingAnchor.constraint(equalTo: container.leadingAnchor),
+                hosting.trailingAnchor.constraint(equalTo: container.trailingAnchor),
+                hosting.topAnchor.constraint(equalTo: container.topAnchor),
+                hosting.bottomAnchor.constraint(equalTo: container.bottomAnchor),
+            ])
+            window.contentView = container
             window.setContentSize(hosting.fittingSize)
-            window.collectionBehavior = [.moveToActiveSpace]
+            // Appear on the current Space, including over a fullscreen app (`.fullScreenAuxiliary`),
+            // rather than forcing a Space switch — matching the Settings/onboarding windows.
+            window.collectionBehavior = [.moveToActiveSpace, .fullScreenAuxiliary]
             window.center()
             whatsNewWindow = window
         }
@@ -428,9 +459,38 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         var availableUpdate: String?
     }
 
-    /// The brand glyph shown in the menu bar. `rectangle.center.inset.filled` reads as a centered
-    /// window, mirroring the product name; it stays legible at menu-bar point size.
-    private static let brandSymbol = "rectangle.center.inset.filled"
+    /// The brand glyph shown in the menu bar: two nested rounded windows — a back window (outlined)
+    /// with a front window (filled) brought forward, echoing the app icon's rounded-rect language and
+    /// the product's core action ("bring the window you want to the front / come hither"). A thin gap is
+    /// knocked out around the front window so the two read as distinct rather than merging. Drawn as a
+    /// TEMPLATE image (pure alpha), so macOS recolors it for light/dark menu bars and selection like any
+    /// native menu-bar icon.
+    private static let brandImage: NSImage = {
+        let size = NSSize(width: 18, height: 15)
+        let image = NSImage(size: size, flipped: false) { _ in
+            guard let ctx = NSGraphicsContext.current?.cgContext else { return false }
+            // Back window: a stroked rounded rect sitting behind and to the lower-left.
+            let back = NSRect(x: 2.2, y: 2.4, width: 10.4, height: 8.6)
+            let backPath = NSBezierPath(roundedRect: back, xRadius: 2.4, yRadius: 2.4)
+            backPath.lineWidth = 1.4
+            NSColor.black.setStroke()
+            backPath.stroke()
+            // Knock out a thin gap where the front window sits, so the back outline stays clean.
+            let front = NSRect(x: 6.6, y: 4.4, width: 9.2, height: 8.2)
+            ctx.setBlendMode(.clear)
+            NSBezierPath(roundedRect: front.insetBy(dx: -1.1, dy: -1.1), xRadius: 3.1, yRadius: 3.1).fill()
+            ctx.setBlendMode(.normal)
+            // Front window: a filled rounded rect, brought to the front.
+            NSColor.black.setFill()
+            NSBezierPath(roundedRect: front, xRadius: 2.4, yRadius: 2.4).fill()
+            return true
+        }
+        // VoiceOver label for the status-item button (the tooltip is NOT read by VoiceOver). Set on the
+        // image so it's carried through in the permitted state; the warning state supplies its own.
+        image.accessibilityDescription = "Hither"
+        image.isTemplate = true
+        return image
+    }()
 
     /// The user-facing short version string (`CFBundleShortVersionString`), falling back to a dash.
     private var appVersion: String {
@@ -508,14 +568,25 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private func applyIcon(permitted: Bool, availableUpdate: String? = nil) {
         guard let button = statusItem?.button else { return }
 
-        let symbol = permitted ? Self.brandSymbol : "exclamationmark.triangle.fill"
-        let image = NSImage(systemSymbolName: symbol, accessibilityDescription: "Hither")
-        let config = NSImage.SymbolConfiguration(pointSize: 15, weight: .semibold)
-        button.image = image?.withSymbolConfiguration(config)
-        button.image?.isTemplate = true
-        // Template images honor `contentTintColor`; leave it nil when permitted so the glyph renders
-        // as a normal (adaptive) menu-bar icon, and tint orange as a restrained attention cue otherwise.
-        button.contentTintColor = permitted ? nil : .systemOrange
+        let sizeConfig = NSImage.SymbolConfiguration(pointSize: 15, weight: .semibold)
+        if permitted {
+            // Hand-drawn template brand glyph (rounded window frame + rounded inner fill): monochrome,
+            // so it adapts to the menu bar's own light/dark appearance like every native menu-bar icon.
+            button.image = Self.brandImage
+            button.contentTintColor = nil
+        } else {
+            // Attention state: an ORANGE warning triangle. Bake the orange into the image via a palette
+            // symbol configuration (NON-template) rather than tinting a template mask with
+            // `contentTintColor` — a template status-item image renders monochrome and the tint did not
+            // reliably apply, so the warning read as a plain black triangle instead of orange.
+            let image = NSImage(
+                systemSymbolName: "exclamationmark.triangle.fill",
+                accessibilityDescription: "Hither — permission needed")
+            let colorConfig = NSImage.SymbolConfiguration(paletteColors: [.systemOrange])
+            button.image = image?.withSymbolConfiguration(sizeConfig.applying(colorConfig))
+            button.image?.isTemplate = false
+            button.contentTintColor = nil
+        }
         if !permitted {
             button.toolTip = "Hither needs permissions — click to finish setup"
         } else if let availableUpdate {

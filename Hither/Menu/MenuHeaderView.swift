@@ -48,10 +48,15 @@ struct MenuHeaderView: View {
         .frame(width: Self.width, alignment: .leading)
     }
 
+    /// The brand mark: the shared `BrandTile` (nested-windows glyph on the app-icon gradient), tying the
+    /// dropdown to the app icon. When a permission is missing it falls back to the solid warning fill so
+    /// the attention state stays legible.
     private var iconTile: some View {
-        AccentTile(
-            symbol: "rectangle.center.inset.filled",
-            tint: isActive ? .accentColor : DesignSystem.Colors.warning, size: 30)
+        BrandTile(
+            size: 30,
+            fill: isActive
+                ? AnyShapeStyle(DesignSystem.Gradients.brand)
+                : AnyShapeStyle(DesignSystem.Colors.warning.gradient))
     }
 
     private var statusText: String {

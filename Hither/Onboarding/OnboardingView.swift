@@ -44,8 +44,8 @@ struct OnboardingView: View {
             // switches on `allGranted` instead.
             Label(
                 model.allGranted
-                    ? "You're all set - Hither is running in your menu bar. Close this window whenever you like."
-                    : "When System Settings opens, switch Hither on in the list - this window updates automatically.",
+                    ? "You're all set — Hither is running in your menu bar. Close this window whenever you like."
+                    : "When System Settings opens, switch Hither on in the list — this window updates automatically.",
                 systemImage: model.allGranted ? "checkmark.circle" : "info.circle"
             )
             .font(.caption)
@@ -62,13 +62,13 @@ struct OnboardingView: View {
 
     private var header: some View {
         HStack(spacing: 14) {
-            Image(systemName: "rectangle.center.inset.filled")
-                .font(.system(size: 34))
-                .foregroundStyle(.tint)
+            // The shared brand mark (nested-windows glyph on the app-icon gradient), matching the
+            // menu-bar icon and the menu dropdown so onboarding leads with the same identity.
+            BrandTile(size: 44)
             VStack(alignment: .leading, spacing: 3) {
                 Text("Welcome to Hither")
                     .font(.title2.weight(.semibold))
-                Text("Jump straight to any app with a keyboard shortcut. Grant Accessibility and Hither starts working immediately - no restart needed.")
+                Text("Jump straight to any app with a keyboard shortcut. Grant Accessibility and Hither starts working immediately — no restart needed.")
                     .font(.callout)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)

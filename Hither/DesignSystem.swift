@@ -99,6 +99,18 @@ enum DesignSystem {
         static let control = LinearGradient(
             colors: [.indigo, .purple], startPoint: .topLeading, endPoint: .bottomTrailing)
         static let controlSolid = Color.indigo
+
+        /// The app-icon's signature pill gradient — magenta→pink→orange, the exact stops from
+        /// `icon/icon.svg` (#B51E9F → #E0567A → #F98838). Reserved for the BRAND mark (the menu
+        /// dropdown's icon tile), tying it directly to the app icon; distinct from `control`
+        /// (indigo→purple), which owns the interactive controls.
+        static let brand = LinearGradient(
+            colors: [
+                Color(red: 0xB5 / 255, green: 0x1E / 255, blue: 0x9F / 255),
+                Color(red: 0xE0 / 255, green: 0x56 / 255, blue: 0x7A / 255),
+                Color(red: 0xF9 / 255, green: 0x88 / 255, blue: 0x38 / 255),
+            ],
+            startPoint: .leading, endPoint: .trailing)
     }
 }
 
@@ -341,6 +353,16 @@ extension View {
     /// of" decision lives, so cards, popovers, and the HUD stay identical.
     func glassCard(cornerRadius: CGFloat = DesignSystem.Radius.lg, tint: Color? = nil) -> some View {
         modifier(GlassCardModifier(cornerRadius: cornerRadius, tint: tint))
+    }
+
+    /// The app's FLAT card surface — a rounded `Colors.fill` rectangle. The single shared primitive for
+    /// every settings-content card (SettingsCard's row group, HomeView's cards, HelpView's cards), so
+    /// they read as one family instead of each hand-rolling the same `RoundedRectangle.fill(...)`. Use
+    /// this (not `glassCard`) inside the Settings window, whose content cards are flat, not glass.
+    func cardSurface(cornerRadius: CGFloat = DesignSystem.Radius.lg) -> some View {
+        background(
+            RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+                .fill(DesignSystem.Colors.fill))
     }
 
 }
@@ -670,6 +692,73 @@ struct AccentTile: View {
                     .foregroundStyle(.white)
             }
             .shadow(color: tint.opacity(0.25), radius: size * 0.10, y: size * 0.04)
+            .accessibilityHidden(true)  // decorative; the adjacent label carries meaning
+    }
+}
+
+/// The brand mark: two nested rounded windows — an outlined back window with a filled front window
+/// brought forward — matching the menu-bar icon (`AppDelegate.brandImage`). Drawn with a `Canvas` so it
+/// can knock out a gap around the front window with a `.clear` blend (exactly as the AppKit bitmap
+/// does), which reads as a clean separation between the two windows rather than the notch artifacts an
+/// even-odd single-path fill would produce in the overlap. Renders in `ink` (default white, since it
+/// normally sits on a colored tile). Coordinates are a normalized 18×15 space scaled to fit, so every
+/// surface's mark stays identical at any size.
+struct NestedWindowsGlyph: View {
+
+    var ink: Color = .white
+
+    var body: some View {
+        Canvas { ctx, size in
+            let sx = size.width / 18
+            let sy = size.height / 15
+            func r(_ x: CGFloat, _ y: CGFloat, _ w: CGFloat, _ h: CGFloat) -> CGRect {
+                // Flip y: the shared design space is bottom-left origin (AppKit); Canvas is top-left.
+                CGRect(x: x * sx, y: (15 - y - h) * sy, width: w * sx, height: h * sy)
+            }
+            let corner = CGSize(width: 2.4 * sx, height: 2.4 * sy)
+            // Back window: a stroked rounded rect sitting behind and to the lower-left.
+            let back = r(2.2, 2.4, 10.4, 8.6)
+            ctx.stroke(
+                Path(roundedRect: back, cornerSize: corner), with: .color(ink), lineWidth: 1.4 * sx)
+            // Knock out a thin gap where the front window sits, so the back outline stays clean.
+            let front = r(6.6, 4.4, 9.2, 8.2)
+            var clearCtx = ctx
+            clearCtx.blendMode = .clear
+            clearCtx.fill(
+                Path(
+                    roundedRect: front.insetBy(dx: -1.1 * sx, dy: -1.1 * sy),
+                    cornerSize: CGSize(width: 3.1 * sx, height: 3.1 * sy)),
+                with: .color(ink))
+            // Front window: a filled rounded rect brought to the front.
+            ctx.fill(Path(roundedRect: front, cornerSize: corner), with: .color(ink))
+        }
+    }
+}
+
+/// The app's BRAND tile: the `NestedWindowsGlyph` (same mark as the menu-bar icon) centered on a rounded
+/// tile filled with the app-icon's magenta→orange `Gradients.brand`. The single reusable brand mark for
+/// the menu dropdown header, onboarding, and the Settings header, so all three agree with the app icon.
+/// Pass a `tint` gradient to override (e.g. a solid warning fill for a needs-permission state).
+struct BrandTile: View {
+
+    /// Edge length in points. 30 ≈ menu dropdown, 34–38 ≈ onboarding / settings header.
+    var size: CGFloat = 30
+    /// The tile fill; defaults to the app-icon brand gradient.
+    var fill: AnyShapeStyle = AnyShapeStyle(DesignSystem.Gradients.brand)
+    /// The shadow tint under the tile.
+    var shadowColor: Color = DesignSystem.Colors.warning
+
+    private var cornerRadius: CGFloat { size * (7.0 / 30.0) }
+
+    var body: some View {
+        RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+            .fill(fill)
+            .frame(width: size, height: size)
+            .overlay {
+                NestedWindowsGlyph()
+                    .frame(width: size * 0.56, height: size * 0.5)
+            }
+            .shadow(color: shadowColor.opacity(0.22), radius: size * 0.10, y: size * 0.04)
             .accessibilityHidden(true)  // decorative; the adjacent label carries meaning
     }
 }
