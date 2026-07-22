@@ -12,11 +12,13 @@ jobs:
   release:
     runs-on: macos-26
     env:
-      SCHEME: centerd
-      APP_NAME: centerd
+      SCHEME: Hither
+      APP_NAME: Hither
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        # Pinned to a full commit SHA: this job holds the signing-cert secrets and a tap-push
+        # PAT, so a mutable tag must not be able to swap an action's code underneath it.
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
 
       - name: Select Xcode
         run: sudo xcode-select -s /Applications/Xcode_26.5.app
@@ -26,7 +28,8 @@ jobs:
         run: |
           VERSION="${GITHUB_REF_NAME#v}"
           echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
-          echo "archive=${APP_NAME}-${VERSION}.zip" >> "$GITHUB_OUTPUT"
+          # The bundle is Hither.app, but the archive uses the lowercase brand token.
+          echo "archive=hither-${VERSION}.zip" >> "$GITHUB_OUTPUT"
 
       - name: Import self-signed certificate
         id: signing
@@ -70,24 +73,31 @@ jobs:
       - name: Build and sign .app
         run: |
           # Build a Release app without letting Xcode sign it; we sign manually below
-          # with the self-signed identity.
+          # with the self-signed identity. The version comes from the tag; the build number
+          # is the CI run number so rebuilds of the same version stay distinguishable.
           xcodebuild \
-            -project centerd.xcodeproj \
+            -project Hither.xcodeproj \
             -scheme "$SCHEME" \
             -configuration Release \
             -destination 'generic/platform=macOS' \
             -derivedDataPath "$RUNNER_TEMP/dd" \
             MARKETING_VERSION="${{ steps.version.outputs.version }}" \
+            CURRENT_PROJECT_VERSION="${{ github.run_number }}" \
             CODE_SIGNING_ALLOWED=NO \
             build
 
           APP_PATH="$RUNNER_TEMP/dd/Build/Products/Release/${APP_NAME}.app"
 
-          # Sign the bundle (and its nested code) with the self-signed identity.
-          # No hardened runtime: it is unnecessary without notarization and would only
-          # add library-validation friction for a self-signed build.
-          codesign --force --deep --sign "${{ steps.signing.outputs.identity }}" "$APP_PATH"
-          codesign --verify --deep --strict --verbose=2 "$APP_PATH"
+          # Sign the bundle with the self-signed identity, hardened runtime enabled: without it
+          # the binary honors DYLD_INSERT_LIBRARIES, letting any local process inject code into
+          # the app holding the Accessibility TCC grant. It works fine with a self-signed identity
+          # and the private-framework link; only notarization is still absent (no Developer ID).
+          # NOT `--deep`: Apple advises against it for distribution (it re-signs nested code with
+          # the wrong flags/identity). The app has no embedded frameworks or helpers (SkyLight is
+          # link-only), so a single top-level sign is correct; if bundled code is ever added, sign
+          # it inside-out (innermost first) rather than reintroducing --deep.
+          codesign --force --options runtime --sign "${{ steps.signing.outputs.identity }}" "$APP_PATH"
+          codesign --verify --strict --verbose=2 "$APP_PATH"
 
       - name: Package archive
         run: |
@@ -103,10 +113,15 @@ jobs:
           echo "sha256=$(shasum -a 256 "$ARCHIVE" | awk '{print $1}')" >> "$GITHUB_OUTPUT"
 
       - name: Release
-        uses: softprops/action-gh-release@v2
+        # Pinned to a full commit SHA (see the checkout step for why).
+        uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2.6.2
         with:
           files: ${{ runner.temp }}/${{ steps.version.outputs.archive }}
           fail_on_unmatched_files: true
+          # Publish the archive's SHA-256 in the notes so direct downloads can be verified
+          # (the README points users here).
+          body: |
+            SHA-256 (`${{ steps.version.outputs.archive }}`): `${{ steps.shasum.outputs.sha256 }}`
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
@@ -119,9 +134,21 @@ jobs:
           # Update the cask in the tap by editing version + sha256 directly. We avoid the
           # third-party bump action: it is incompatible with the runner's Homebrew (it fails
           # loading rubocop-ast). A plain clone-edit-commit-push is simpler and robust.
+          #
+          # NOTE: the tap needs a one-time manual migration before the first Hither release:
+          # add Casks/hither.rb and deprecate Casks/centerd.rb with a message pointing users
+          # at the hither cask.
           TAP_DIR="$RUNNER_TEMP/homebrew-tap"
-          CASK="$TAP_DIR/Casks/centerd.rb"
-          git clone "https://x-access-token:${UPDATE_HOMEBREW_TAP}@github.com/fefedimoraes/homebrew-tap.git" "$TAP_DIR"
+          CASK="$TAP_DIR/Casks/hither.rb"
+          git clone "https://x-access-token:${UPDATE_HOMEBREW_TAP}@github.com/harshalhanda9/homebrew-tap.git" "$TAP_DIR"
+
+          if [ ! -f "$CASK" ]; then
+            echo "error: Casks/hither.rb is missing from the tap — the one-time manual tap" >&2
+            echo "migration (add Casks/hither.rb, deprecate Casks/centerd.rb) has not happened" >&2
+            echo "yet. The GitHub release above IS published; add the cask manually with:" >&2
+            echo "  version \"${VERSION}\" / sha256 \"${SHA256}\"" >&2
+            exit 1
+          fi
 
           # Replace the first `version "..."` and `sha256 "..."` lines.
           /usr/bin/sed -i '' -E "s/^  version \".*\"/  version \"${VERSION}\"/" "$CASK"
@@ -134,5 +161,5 @@ jobs:
 
           git -C "$TAP_DIR" config user.name "github-actions[bot]"
           git -C "$TAP_DIR" config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git -C "$TAP_DIR" commit -am "centerd ${VERSION}"
+          git -C "$TAP_DIR" commit -am "hither ${VERSION}"
           git -C "$TAP_DIR" push

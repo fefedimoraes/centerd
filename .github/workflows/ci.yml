@@ -1,0 +1,56 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  ci:
+    runs-on: macos-26
+    env:
+      SCHEME: Hither
+    steps:
+      - name: Checkout
+        # Pinned to a full commit SHA (matches release.yml): a mutable tag must not be
+        # able to swap an action's code underneath it.
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+
+      - name: Select Xcode
+        run: sudo xcode-select -s /Applications/Xcode_26.5.app
+
+      - name: Lint
+        run: xcrun swift-format lint --strict --recursive --configuration .swift-format Hither
+
+      - name: Build
+        # No signing in CI: only the release job holds the signing identity; here we just
+        # need a compile check. xcbeautify trims xcodebuild's noise when the runner has it.
+        run: |
+          set -o pipefail
+          xcodebuild \
+            -project Hither.xcodeproj \
+            -scheme "$SCHEME" \
+            -destination 'platform=macOS' \
+            -derivedDataPath "$RUNNER_TEMP/dd" \
+            CODE_SIGNING_ALLOWED=NO \
+            build \
+            | (command -v xcbeautify >/dev/null && xcbeautify || tail -n 100)
+
+      - name: Test
+        # Reuses the build step's derived data so the test run doesn't recompile from scratch.
+        run: |
+          set -o pipefail
+          xcodebuild \
+            -project Hither.xcodeproj \
+            -scheme "$SCHEME" \
+            -destination 'platform=macOS' \
+            -derivedDataPath "$RUNNER_TEMP/dd" \
+            CODE_SIGNING_ALLOWED=NO \
+            test \
+            | (command -v xcbeautify >/dev/null && xcbeautify || tail -n 200)

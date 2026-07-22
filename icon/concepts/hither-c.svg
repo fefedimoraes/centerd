@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Concept C — "Arrival": one bright window arriving at speed, motion trail behind.
+     Boldest silhouette of the three; reads at 16px. Layers: bg / trail / window. -->
+<svg width="1024" height="1024" viewBox="0 0 1024 1024" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#6E6AF0"/>
+      <stop offset="1" stop-color="#9B4FD8"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Layer 1: background tile -->
+  <rect x="64" y="64" width="896" height="896" rx="201" fill="url(#bg)"/>
+
+  <!-- Layer 2: speed trail (three swooshes, staggered) -->
+  <g stroke="#FFFFFF" stroke-linecap="round" fill="none">
+    <line x1="176" y1="420" x2="330" y2="420" stroke-width="44" opacity="0.35"/>
+    <line x1="212" y1="530" x2="366" y2="530" stroke-width="44" opacity="0.55"/>
+    <line x1="176" y1="640" x2="330" y2="640" stroke-width="44" opacity="0.35"/>
+  </g>
+
+  <!-- Layer 3: the window, filled bright, just landed -->
+  <g>
+    <rect x="404" y="300" width="444" height="464" rx="56" fill="#FFFFFF"/>
+    <!-- Title bar cut in the background color so the glyph stays a single bold mass -->
+    <line x1="404" y1="404" x2="848" y2="404" stroke="#7E5CE4" stroke-width="30"/>
+    <g fill="#7E5CE4">
+      <circle cx="472" cy="352" r="17"/>
+      <circle cx="530" cy="352" r="17"/>
+    </g>
+  </g>
+</svg>
