@@ -29,10 +29,8 @@ final class UpdateChecker: ObservableObject {
 
     private static let skippedVersionKey = "hither.skippedUpdateVersion"
 
-    // TODO: update to the renamed repo once fefedimoraes/centerd is renamed on GitHub (the old
-    // name keeps working via GitHub's 301 redirect until then).
-    private let owner = "fefedimoraes"
-    private let repo = "centerd"
+    private let owner = "harshalhanda9"
+    private let repo = "hither"
 
     private init() {
         LegacyDefaults.migrateIfNeeded()  // carry over a pre-rebrand "centerd.*" skip
@@ -44,8 +42,7 @@ final class UpdateChecker: ObservableObject {
     }
 
     /// The latest release's web URL, kept from the last successful check for the "View Release" action.
-    /// TODO: update once the GitHub repo is renamed (the old URL 301-redirects until then).
-    private(set) var latestURL = URL(string: "https://github.com/fefedimoraes/centerd/releases/latest")!
+    private(set) var latestURL = URL(string: "https://github.com/harshalhanda9/hither/releases/latest")!
 
     /// The current network check, if one is running, so concurrent callers coalesce onto it.
     private var inFlight: Task<Void, Never>?

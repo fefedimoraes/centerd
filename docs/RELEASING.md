@@ -13,7 +13,7 @@ Pushing a tag matching `v*.*.*` triggers `.github/workflows/release.yml`, which:
 2. Signs the bundle with the self-signed certificate (hardened runtime enabled).
 3. Zips the app (`Hither.app` → `hither-<version>.zip`) with `ditto` and computes its SHA-256.
 4. Creates the GitHub release with the zip attached and the SHA-256 in the release notes.
-5. Bumps `Casks/hither.rb` in `fefedimoraes/homebrew-tap` to the new version + SHA-256
+5. Bumps `Casks/hither.rb` in `harshalhanda9/homebrew-tap` to the new version + SHA-256
    (plain clone-edit-commit-push using the `UPDATE_HOMEBREW_TAP` PAT).
 
 When bumping the release version, also update `MARKETING_VERSION` in
@@ -26,11 +26,11 @@ latest release — a stale-high value silently disables update notices for those
 The centerd → Hither rebrand ships as 0.2.0. One-time steps, in order:
 
 1. **Rename the GitHub repo** to `hither` (or the chosen repo name). GitHub 301-redirects
-   the old `fefedimoraes/centerd` URLs, so existing links, clones, and the release workflow
+   the old `harshalhanda9/hither` URLs, so existing links, clones, and the release workflow
    keep working — but update them anyway (README badges/links, this doc).
 2. **Update the `UpdateChecker` URL** after the rename so the in-app check hits the new
    repo path directly instead of riding the redirect.
-3. **Migrate the tap** (`fefedimoraes/homebrew-tap`), manually and once: add `Casks/hither.rb`
+3. **Migrate the tap** (`harshalhanda9/homebrew-tap`), manually and once: add `Casks/hither.rb`
    (pointing at the `hither-<version>.zip` asset), and deprecate `Casks/centerd.rb` with a
    `deprecate!` message directing users to `hither`. The release workflow only bumps
    `Casks/hither.rb`, so this must land before the 0.2.0 tag is pushed.

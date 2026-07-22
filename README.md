@@ -2,14 +2,12 @@
   <img src="icon/icon.svg" width="144" height="144"/>
 </h1>
 
-<!-- TODO: update fefedimoraes/centerd URLs throughout once the GitHub repo is renamed
-     (old URLs 301-redirect, so they keep working in the meantime). -->
 <p align="center">
-  <a href="https://github.com/fefedimoraes/centerd/releases/latest">
-    <img alt="GitHub release (latest SemVer)" src="https://img.shields.io/github/v/release/fefedimoraes/centerd?sort=semver">
+  <a href="https://github.com/harshalhanda9/hither/releases/latest">
+    <img alt="GitHub release (latest SemVer)" src="https://img.shields.io/github/v/release/harshalhanda9/hither?sort=semver">
   </a>
-  <img src="https://img.shields.io/github/downloads/fefedimoraes/centerd/total" alt="Downloads" />
-  <img src="https://img.shields.io/github/license/fefedimoraes/centerd" alt="MIT License" />
+  <img src="https://img.shields.io/github/downloads/harshalhanda9/hither/total" alt="Downloads" />
+  <img src="https://img.shields.io/github/license/harshalhanda9/hither" alt="MIT License" />
 </p>
 
 # Hither
@@ -36,7 +34,7 @@ native-fullscreen window living on another desktop.
 ### Homebrew (recommended)
 
 ```sh
-brew install --cask fefedimoraes/tap/hither
+brew install --cask harshalhanda9/tap/hither
 ```
 
 The app is **self-signed and not notarized** (there is no Apple Developer account behind it),
@@ -47,7 +45,7 @@ so it launches without any prompt. Upgrade later with `brew upgrade --cask hithe
 ### Direct download
 
 1. Download `hither-<version>.zip` from the
-   [latest release](https://github.com/fefedimoraes/centerd/releases/latest) and unzip it into
+   [latest release](https://github.com/harshalhanda9/hither/releases/latest) and unzip it into
    `/Applications`.
 2. Verify the download if you like: each release page lists the archive's SHA-256 — compare it
    against `shasum -a 256 hither-<version>.zip`.

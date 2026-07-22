@@ -5,13 +5,11 @@ import SwiftUI
 struct SupportSettingsView: View {
 
     // The issue links pre-select a label so reports land in the right bucket.
-    // TODO: update to fefedimoraes/hither once the GitHub repo is renamed (old URLs 301-redirect).
-    private let bugURL = URL(string: "https://github.com/fefedimoraes/centerd/issues/new?labels=bug")!
+    private let bugURL = URL(string: "https://github.com/harshalhanda9/hither/issues/new?labels=bug")!
     private let featureURL =
-        URL(string: "https://github.com/fefedimoraes/centerd/issues/new?labels=enhancement")!
-    // NOTE: confirm this handle — it's inferred from the GitHub username; update if your Buy Me a
-    // Coffee page differs.
-    private let donateURL = URL(string: "https://buymeacoffee.com/fefedimoraes")!
+        URL(string: "https://github.com/harshalhanda9/hither/issues/new?labels=enhancement")!
+    // NOTE: this Buy Me a Coffee handle is inferred from the GitHub username — update if your page differs.
+    private let donateURL = URL(string: "https://buymeacoffee.com/harshalhanda9")!
 
     @State private var showingWhatsNew = false
 
