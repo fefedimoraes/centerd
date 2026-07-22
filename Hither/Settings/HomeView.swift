@@ -44,7 +44,9 @@ struct HomeView: View {
         // NSWorkspace); reuse it for both the presence check and the card.
         let top = stats.topApps(limit: 5)
         return ScrollView {
-            VStack(alignment: .leading, spacing: DesignSystem.Spacing.xxl) {
+            // Inter-card spacing = .xl, matching every SettingsCard-based pane (General, Search
+            // Switcher, Appearance); Home was the outlier at .xxl.
+            VStack(alignment: .leading, spacing: DesignSystem.Spacing.xl) {
                 hero
                 if !isSetUp { setupChecklist }
                 statCards
@@ -55,8 +57,9 @@ struct HomeView: View {
                 Spacer(minLength: 0)
             }
             .padding(.horizontal, DesignSystem.Spacing.page)
-            .padding(.top, DesignSystem.Spacing.md)
-            .padding(.bottom, DesignSystem.Spacing.xxl)
+            // Symmetric vertical inset, matching every other pane's ScrollView (Appearance, General,
+            // Search Switcher all use .vertical, .xl) — Home was the outlier with top .md / bottom .xxl.
+            .padding(.vertical, DesignSystem.Spacing.xl)
         }
         .onReceive(
             NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)
@@ -143,9 +146,7 @@ struct HomeView: View {
         }
         .padding(DesignSystem.Spacing.lg)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(
-            RoundedRectangle(cornerRadius: DesignSystem.Radius.lg, style: .continuous)
-                .fill(DesignSystem.Colors.fill))
+        .cardSurface()
     }
 
     private func checklistRow(
@@ -220,9 +221,7 @@ struct HomeView: View {
         }
         .padding(DesignSystem.Spacing.lg)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(
-            RoundedRectangle(cornerRadius: DesignSystem.Radius.lg, style: .continuous)
-                .fill(DesignSystem.Colors.fill))
+        .cardSurface()
     }
 
     private func openAccessibilitySettings() {
@@ -248,16 +247,25 @@ struct StatCard: View {
             VStack(alignment: .leading, spacing: 0) {
                 Text("\(value)")
                     .font(.title.weight(.bold).monospacedDigit())
+                    // Scale a large count (e.g. a heavy user's total switches) down rather than clip it
+                    // at the narrow window; a single integer token never wraps, so this only engages on
+                    // overflow. Pairs with the label's own lineLimit/minimumScaleFactor below.
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.6)
                 Text(label)
                     .font(.caption)
                     .foregroundStyle(.secondary)
+                    // Keep the label on ONE line: without this it wraps to two lines as the window
+                    // narrows, which grew the card's height (and shrank it again on widening) — so the
+                    // three cards visibly changed height on resize. Scale down slightly rather than
+                    // truncate at the narrowest widths.
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
             }
             Spacer(minLength: 0)
         }
         .padding(DesignSystem.Spacing.lg)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(
-            RoundedRectangle(cornerRadius: DesignSystem.Radius.lg, style: .continuous)
-                .fill(DesignSystem.Colors.fill))
+        .cardSurface()
     }
 }

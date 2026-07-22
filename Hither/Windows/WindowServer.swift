@@ -23,7 +23,7 @@ enum WindowServer {
     /// "flip"/disappear as the active Space changed. Remembering the last good title makes them
     /// persist across Spaces with zero extra IPC. Guarded because scans run off the main thread.
     nonisolated(unsafe) private static var titleCache = [CGWindowID: String]()
-    private static let titleCacheLock = NSLock()
+    nonisolated private static let titleCacheLock = NSLock()
 
     /// The application (level-0) windows owned by `pid`, across every Space, most usable first.
     /// Returns `nil` on an infrastructure FAILURE (the window-server query didn't run) — distinct from

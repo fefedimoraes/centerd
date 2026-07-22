@@ -129,6 +129,8 @@ struct ApplicationsSettingsView: View {
 
                 VStack(alignment: .leading, spacing: 2) {
                     Text(name)
+                        .lineLimit(1)
+                        .truncationMode(.tail)
                     Text(appConfig.bundleId)
                         .font(.caption)
                         .foregroundStyle(.tertiary)  // quieter than .secondary - it's metadata
@@ -146,6 +148,7 @@ struct ApplicationsSettingsView: View {
                     .labelsHidden()
                     .controlSize(.small)
                     .help("Enable or disable this shortcut")
+                    .accessibilityLabel("Enable \(name) shortcut")
 
                 Button {
                     editor = EditorContext(existing: name, appConfig: appConfig)
@@ -154,6 +157,8 @@ struct ApplicationsSettingsView: View {
                 }
                 .buttonStyle(.borderless)
                 .help("Edit")
+                // Icon-only control: `.help` is a tooltip, not a VoiceOver label, so name the target.
+                .accessibilityLabel("Edit \(name) shortcut")
 
                 Button(role: .destructive) {
                     deletionTarget = name
@@ -162,6 +167,7 @@ struct ApplicationsSettingsView: View {
                 }
                 .buttonStyle(.borderless)
                 .help("Delete")
+                .accessibilityLabel("Delete \(name) shortcut")
             }
 
             // Inline duplicate-shortcut warning, matching the Desktops tab — since the shortcut is now
@@ -369,7 +375,7 @@ struct AppBindingEditorView: View {
             "⌘Q", "⌘W", "⌘H", "⌘M", "⌘N", "⌘,", "⌘A", "⌘C", "⌘V", "⌘X", "⌘Z", "⌘S", "⌘F",
         ]
         guard known.contains(display) else { return nil }
-        return "\(display) is a common system shortcut - Hither will override it everywhere."
+        return "\(display) is a common system shortcut — Hither will override it everywhere."
     }
 
     private var isValid: Bool {

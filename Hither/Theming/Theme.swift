@@ -564,6 +564,27 @@ struct ResolvedTheme {
         LinearGradient(
             colors: [border.opacity(0.9), border.opacity(0.5)], startPoint: .top, endPoint: .bottom)
     }
+
+    /// Applies the system accessibility preferences a custom color theme can't honor on its own. The
+    /// Follow-System glass path already adapts automatically (the OS material/`.glassEffect` respects
+    /// these settings), so this only meaningfully changes the color-theme card:
+    /// - **Reduce Transparency** → draw the card fully opaque (drop the translucent veil + user
+    ///   transparency), so a themed HUD/palette isn't see-through when the user asked for solid fills.
+    /// - **Increase Contrast** → thicken the border rim so the card edge doesn't rely on a subtle
+    ///   hairline that a low-contrast custom palette can make nearly invisible.
+    /// A no-op when neither is enabled, so the default look is unchanged.
+    func adjustedForAccessibility(reduceTransparency: Bool, increaseContrast: Bool) -> ResolvedTheme {
+        guard reduceTransparency || increaseContrast else { return self }
+        var t = self
+        if reduceTransparency {
+            t.translucent = false
+            t.transparency = 0
+        }
+        if increaseContrast {
+            t.borderWidth = max(t.borderWidth, 1) + 1
+        }
+        return t
+    }
 }
 
 extension HUDTheme {

@@ -78,9 +78,11 @@ struct HelpView: View {
             }
             VStack(alignment: .leading, spacing: 8) { content() }
         }
-        .padding(16)
+        .padding(DesignSystem.Spacing.lg)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .glassCard(cornerRadius: DesignSystem.Radius.lg)
+        // Flat card surface, matching every other Settings card (SettingsCard, HomeView). Previously
+        // `.glassCard` — the only glass/material+border card in the window, so Help looked different.
+        .cardSurface()
     }
 
     /// A compact "surface" row for the overview card: tinted tile + name + one-line description.

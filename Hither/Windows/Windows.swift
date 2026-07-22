@@ -85,7 +85,9 @@ public class SystemWindowFinder: WindowFinder {
     /// (Electron rebuilds its a11y node) self-heal the next time the window is current-Space, and the
     /// focus path retries on `.invalidUIElement`. Guarded because scans run off the main thread.
     nonisolated(unsafe) private static var elementCache = [CGWindowID: AXUIElement]()
-    private static let elementCacheLock = NSLock()
+    // `nonisolated` (not `nonisolated(unsafe)`): NSLock is Sendable, so this is the precise modifier —
+    // it silences the MainActor-default isolation warning without claiming unsafety it doesn't have.
+    nonisolated private static let elementCacheLock = NSLock()
 
     /// The cached `AXUIElement` for a window id, if one was resolved on a prior scan/warm. Lets the
     /// Space-switch fast path focus a window on the target Space (a direct, no-flash jump) using the
@@ -131,7 +133,7 @@ public class SystemWindowFinder: WindowFinder {
     /// Pids for which we've enabled Chromium/Electron's on-demand accessibility tree. The attribute
     /// is meant to be set once and left on; re-setting it races the async tree build.
     nonisolated(unsafe) private static var axEnabledPids = Set<pid_t>()
-    private static let axEnabledLock = NSLock()
+    nonisolated private static let axEnabledLock = NSLock()
 
     /// Forces an app to build its Accessibility tree if it hasn't. Chromium/Electron apps (Conductor,
     /// VS Code, Slack, …) build the Cocoa AX tree LAZILY — only once an assistive client sets

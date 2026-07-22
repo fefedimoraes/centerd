@@ -8,7 +8,11 @@ import CoreGraphics
 /// operation is needed. Geometry comes from the window server (`bounds`), so mouse-centering needs
 /// no AX call. Operations are `nonisolated`: activation runs on a background queue (see
 /// `WindowActivator`) so slow AX / window-server calls never block the main thread.
-public struct Window: Identifiable, @unchecked Sendable {
+// `nonisolated` on the whole type: the module defaults to MainActor isolation, but `Window` is a
+// `@unchecked Sendable` value type built and read entirely by the off-main window scans. Marking the
+// type nonisolated makes every stored property and member nonisolated, so those background call sites
+// don't hit actor-isolation warnings (which become errors under the Swift 6 language mode).
+nonisolated public struct Window: Identifiable, @unchecked Sendable {
 
     /// The `CGWindowID`, used as a stable identity for de-duplication and `Identifiable`.
     /// (`@unchecked Sendable`: the window id / retained `AXUIElement` are safe to use across threads,
@@ -128,7 +132,9 @@ extension Window {
     }
 
     /// Reads an `AXValue`-wrapped attribute (e.g. position or size) and unwraps it into `T`.
-    private static func copyValue<T>(
+    // `nonisolated`: called from the nonisolated `frame()` in this extension (the type-level nonisolated
+    // on the primary declaration doesn't extend to members declared in a separate extension).
+    nonisolated private static func copyValue<T>(
         _ element: AXUIElement, _ attribute: String, _ type: AXValueType, _ valueType: T.Type
     ) -> T? {
         var ref: CFTypeRef?

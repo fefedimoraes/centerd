@@ -230,10 +230,10 @@ struct AppearanceSettingsView: View {
                 .foregroundStyle(justCopied ? Color.green : Color.accentColor)
             }
             .padding(.horizontal, 12)
-            .padding(.vertical, 9)
+            .padding(.vertical, DesignSystem.Spacing.md)
             .background(
-                RoundedRectangle(cornerRadius: 9, style: .continuous)
-                    .fill(Color.secondary.opacity(0.12)))
+                RoundedRectangle(cornerRadius: DesignSystem.Radius.md, style: .continuous)
+                    .fill(Color.secondary.opacity(0.15)))
 
             HStack {
                 Button {
@@ -348,8 +348,8 @@ struct ColorRow: View {
                     .labelsHidden()
             }
         } label: {
-            HStack(spacing: 8) {
-                RoundedRectangle(cornerRadius: 5, style: .continuous)
+            HStack(spacing: DesignSystem.Spacing.md) {
+                RoundedRectangle(cornerRadius: DesignSystem.Radius.sm, style: .continuous)
                     .fill(color)
                     .frame(width: 20, height: 20)
                     .overlay(
@@ -377,7 +377,7 @@ struct ThemeSwatchCard: View {
     let action: () -> Void
 
     @State private var hovering = false
-    private let radius: CGFloat = 12
+    private let radius: CGFloat = DesignSystem.Radius.lg
 
     var body: some View {
         Button(action: action) {

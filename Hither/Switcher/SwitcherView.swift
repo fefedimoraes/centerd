@@ -25,13 +25,20 @@ struct SwitcherView: View {
 
     @Environment(\.accessibilityDifferentiateWithoutColor) private var differentiateWithoutColor
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    @Environment(\.colorSchemeContrast) private var colorSchemeContrast
 
     private var scale: CGFloat { CGFloat(model.appearance.scale) }
     private var cardRadius: CGFloat { DesignSystem.Radius.xl * scale }
     private var rowRadius: CGFloat { DesignSystem.Radius.md * scale }
 
-    /// The resolved palette + derivations for the current appearance (Follow System vs a color theme).
-    private var theme: ResolvedTheme { model.appearance.resolved }
+    /// The resolved palette + derivations for the current appearance (Follow System vs a color theme),
+    /// adjusted for Reduce Transparency / Increase Contrast (a custom color theme can't honor those on
+    /// its own; Follow-System glass already adapts). Resolved once per `body` evaluation.
+    private var theme: ResolvedTheme {
+        model.appearance.resolved.adjustedForAccessibility(
+            reduceTransparency: reduceTransparency, increaseContrast: colorSchemeContrast == .increased)
+    }
 
     var body: some View {
         Group {

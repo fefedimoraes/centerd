@@ -14,10 +14,10 @@ enum Changelog {
             version: "0.2.0",
             highlights: [
                 "centerd is now Hither, with a new icon.",
-                "Because the app's identity changed, macOS will ask for Accessibility permission again - grant it once and you're set.",
+                "Because the app's identity changed, macOS will ask for Accessibility permission again — grant it once and you're set.",
                 "Search Switcher: search every window across all apps and jump to it.",
                 "Independent themes per surface, with an Opacity control and shareable theme codes.",
-                "Bind any key - including F1–F20, Tab, and arrows - to app and desktop shortcuts.",
+                "Bind any key — including F1–F20, Tab, and arrows — to app and desktop shortcuts.",
                 "Exclude specific apps from the Search Switcher.",
                 "Import/export all your settings, and a Support pane to report bugs or request features.",
             ])
@@ -75,7 +75,7 @@ struct WhatsNewView: View {
                 Spacer()
                 Button("Done", action: onClose).keyboardShortcut(.defaultAction)
             }
-            .padding(16)
+            .padding(20)  // match the other sheet footers (was 16)
         }
         .frame(width: 460, height: 460)
     }

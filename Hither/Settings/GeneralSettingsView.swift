@@ -50,7 +50,7 @@ struct GeneralSettingsView: View {
                     Toggle("Reload config file automatically when it changes", isOn: settings.optionBinding(\.hotReloadConfig))
                     Toggle("Launch Hither at login", isOn: settings.optionBinding(\.launchAtLogin))
                     if loginItemStatus == .requiresApproval {
-                        HStack(spacing: 8) {
+                        HStack(spacing: DesignSystem.Spacing.md) {
                             Image(systemName: "exclamationmark.triangle.fill")
                                 .foregroundStyle(.orange)
                             Text("macOS is waiting for your approval in Login Items.")
@@ -93,7 +93,7 @@ struct GeneralSettingsView: View {
                         }
                     }
                 } footer: {
-                    Text("Checks GitHub once a day and notifies you. Install with Homebrew or from the releases page - Hither never updates itself silently.")
+                    Text("Checks GitHub once a day and notifies you. Install with Homebrew or from the releases page — Hither never updates itself silently.")
                 }
 
                 SettingsCard(header: "Backup") {
@@ -204,6 +204,11 @@ struct AppSwitcherBehaviorView: View {
                             Text(delayDescription)
                                 .font(.caption)
                                 .foregroundStyle(.secondary)
+                                // Keep to one line: the full-sentence caption otherwise reflows 1↔2 lines
+                                // as the window narrows, changing the card height on resize. Scale down
+                                // slightly at the narrowest widths rather than wrap (matches StatCard).
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.8)
                         }
                     }
 
@@ -227,6 +232,6 @@ struct AppSwitcherBehaviorView: View {
 
     private var delayDescription: String {
         let ms = settings.config.options.hudDisplayDelayMs
-        return ms <= 0 ? "Show immediately" : "\(ms) ms - a quicker tap switches without the switcher"
+        return ms <= 0 ? "Show immediately" : "\(ms) ms — a quicker tap switches without the switcher"
     }
 }

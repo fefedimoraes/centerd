@@ -42,14 +42,33 @@ final class SettingsWindowController: NSObject, NSWindowDelegate {
             window.titlebarAppearsTransparent = true
             window.titleVisibility = .hidden
             window.isReleasedWhenClosed = false
-            window.contentMinSize = NSSize(width: 780, height: 560)
-            // Show on whatever Space is currently active, and close without any Space jump — the normal
-            // accessory-app behavior (no activation-policy toggling / Dock-icon dance).
-            window.collectionBehavior = [.moveToActiveSpace]
+            // Match SettingsView's SwiftUI floor (minWidth 720, minHeight 500) so the AppKit content
+            // minimum can never exceed the SwiftUI content's own minimum — keeps the window openable on
+            // small/rotated displays and avoids the "not enough space to open Hither" edge case.
+            window.contentMinSize = NSSize(width: 720, height: 500)
+            // Show on whatever Space is currently active — the normal accessory-app behavior (no
+            // activation-policy toggling / Dock-icon dance). `.fullScreenAuxiliary` lets it appear OVER a
+            // fullscreen app's Space instead of yanking the user out of full screen; without it, invoking
+            // Settings from a fullscreen Space would force a Space switch (the macOS convention for a
+            // menu-bar app's Settings window is to come to the user, including over full screen).
+            window.collectionBehavior = [.moveToActiveSpace, .fullScreenAuxiliary]
             // Persist the user's resize/position across relaunches; center only on the very first
             // run, when no saved frame exists yet.
             if !window.setFrameUsingName("hither.settings") {
                 window.center()
+            }
+            // Clamp the restored/centered frame to the CURRENT screen's visible area: a frame saved on a
+            // large display and reopened on a smaller one (or with a now-absent display) can land
+            // off-screen or exceed the visible area — the "not enough space to open Hither" class of
+            // failure. Done BEFORE setFrameAutosaveName so this transient clamp is never persisted back
+            // (which would clobber the user's real saved size when the big display returns).
+            if let visible = (window.screen ?? NSScreen.main)?.visibleFrame {
+                var f = window.frame
+                f.size.width = min(f.width, visible.width)
+                f.size.height = min(f.height, visible.height)
+                f.origin.x = min(max(f.minX, visible.minX), visible.maxX - f.width)
+                f.origin.y = min(max(f.minY, visible.minY), visible.maxY - f.height)
+                if f != window.frame { window.setFrame(f, display: false) }
             }
             window.setFrameAutosaveName("hither.settings")
             window.delegate = self

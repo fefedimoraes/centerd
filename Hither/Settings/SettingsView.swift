@@ -111,6 +111,14 @@ struct SettingsView: View {
         // sizing/toggle/style modifiers. A `List(selection:)` drives the detail pane exactly as before.
         HStack(spacing: 0) {
             List(selection: $selection) {
+                // App identity at the top of the sidebar: the shared brand mark + name + version. Placed
+                // as the first (non-selectable, no `.tag`) row so it inherits the List's existing 28pt
+                // traffic-light top inset and titlebar-bleed handling untouched — sitting cleanly below
+                // the traffic lights without restructuring that load-bearing layout.
+                brandHeader
+                    .listRowInsets(EdgeInsets(top: 2, leading: 4, bottom: 10, trailing: 4))
+                    .listRowSeparator(.hidden)
+                    .selectionDisabled()
                 ForEach(Self.groups) { group in
                     Section {
                         ForEach(group.panes) { pane in
@@ -148,6 +156,29 @@ struct SettingsView: View {
             detailColumn
         }
         .frame(minWidth: 720, idealWidth: 780, minHeight: 500, idealHeight: 600)
+    }
+
+    /// The app-identity block at the top of the sidebar: the shared `BrandTile` (nested-windows glyph on
+    /// the app-icon gradient — matching the menu-bar icon, the menu dropdown, and onboarding), the app
+    /// name, and the version. One consistent brand mark across every surface.
+    private var brandHeader: some View {
+        HStack(spacing: DesignSystem.Spacing.md) {
+            BrandTile(size: 30)
+            VStack(alignment: .leading, spacing: 1) {
+                Text("Hither")
+                    .font(.system(size: 14, weight: .semibold))
+                Text("v\(appVersion)")
+                    .font(.system(size: 11))
+                    .foregroundStyle(.secondary)
+            }
+            Spacer(minLength: 0)
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel("Hither, version \(appVersion)")
+    }
+
+    private var appVersion: String {
+        Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "—"
     }
 
     /// The detail column: the pane header + body. Content is centered at a readable cap while the

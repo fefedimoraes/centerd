@@ -384,7 +384,28 @@ No signing needed for a build-only CI job.
 
 ## 9. centerd Audit Gap List
 
-34 findings confirmed by adversarial verification against the live codebase. Sorted by severity, then effort.
+> **⚠️ This gap list is largely STALE.** It was written before the rebrand (centerd → Hither) and the
+> `ebab3dc` settings/onboarding/switching commit. A fresh audit against the current code confirmed the
+> following items are **already fixed** — do not treat them as open:
+>
+> - **#1** update check no longer steals focus — silent checks surface passively via the status menu; only a user-initiated check is modal (AppDelegate `presentUpdateResult` / `updateStatusItem`).
+> - **#2** onboarding deep-links to System Settings after the one-shot prompt (`onGrant` → `openSettings(for:)`, AppDelegate `wireOnboarding`).
+> - **#3** HUD caps its height and scrolls (`SwitcherViewModel.maxPanelHeight`, `SwitcherPanel.present`).
+> - **#4 / #8** `DebugLog`/`NSLog` are gone; the app uses `os.Logger` throughout (`Hither/Logging.swift`).
+> - **#5** HUD construction is deferred out of the CGEventTap callback (`SwitcherController.cycle`); HUD is prewarmed.
+> - **#9** ⌘, is wired via `CommandGroup(replacing: .appSettings)` (`HitherApp.swift`).
+> - **#13 / #32** the palette honors Reduce Motion (`PaletteView`).
+> - **#14** every repeating timer sets `.tolerance` (AppDelegate, SwitcherPanel).
+> - **#15** hardened runtime: `ENABLE_HARDENED_RUNTIME = YES` (project) + `--options runtime` at release sign time. *(Ad-hoc local builds still can't carry it — Xcode strips it without a real identity.)*
+> - **#17** release workflow pins third-party actions to full commit SHAs.
+> - **#20 / #23** a `hitherTests` Swift Testing target exists (46 tests) — though push/PR CI wiring is still worth confirming.
+> - **#21** HUD selection changes are announced to VoiceOver (`SwitcherController.announceSelection`).
+> - **#24** Settings window frame is persisted (`setFrameAutosaveName`).
+> - **Settings title** is "Hither Settings"; **#22 (partial)** palette rows now carry accessibility labels/traits.
+>
+> **Still open / partially open** (verified): **#1-class distribution** — self-signed, **not notarized** (no Developer ID) → macOS 15+ "Open Anyway" friction and TCC grant pinned to the cert, not a Team ID (needs an Apple Developer account); Reduce Transparency / Increase Contrast are now honored for custom themes but the broader a11y polish (#34 spoken keycap names) remains; no String Catalog (#33); `codesign --deep` was removed from release signing. Treat the distribution/signing posture as the main remaining shippability gap.
+
+34 findings confirmed by adversarial verification against the live codebase (at time of writing — see the staleness note above). Sorted by severity, then effort.
 
 ### HIGH Severity
 
