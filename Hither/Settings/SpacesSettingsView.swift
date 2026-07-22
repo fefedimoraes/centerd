@@ -49,12 +49,29 @@ struct SpacesSettingsView: View {
         // Keep the list live: re-read the desktop topology when the active Space changes or the app
         // is re-activated (e.g. the user added/removed a desktop in Mission Control and came back).
         // NOTE: activeSpaceDidChange is only on NSWorkspace's OWN notification center.
+        // A plain desktop add/remove shows in the window-server topology immediately, but ENTERING full
+        // screen creates its new Space via an animated transition that CGSCopyManagedDisplaySpaces only
+        // reflects once the animation settles — the notification fires FIRST, so an immediate read alone
+        // can miss the just-created fullscreen Space. Read now (instant changes) and once more after the
+        // transition window, so a new fullscreen Space appears even if Settings stayed foregrounded (e.g.
+        // on another display) and no later trigger fires.
         .onReceive(
             NSWorkspace.shared.notificationCenter.publisher(
                 for: NSWorkspace.activeSpaceDidChangeNotification)
-        ) { _ in refresh() }
+        ) { _ in
+            refresh()
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.7) { refresh() }
+        }
         .onReceive(
             NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)
+        ) { _ in refresh() }
+        // The deterministic "the user is looking at this list now" trigger: re-read when the Settings
+        // window comes to the foreground (becomes key). By then any fullscreen transition has long
+        // settled, so this reliably cures a stale list on the common return path — where an accessory
+        // app's didBecomeActive may not re-fire and no back Space-change re-fires activeSpaceDidChange.
+        // Fires for any window becoming key (harmless: refresh() is a cheap off-main read).
+        .onReceive(
+            NotificationCenter.default.publisher(for: NSWindow.didBecomeKeyNotification)
         ) { _ in refresh() }
         .confirmationDialog(
             "Delete this shortcut?",
@@ -126,12 +143,15 @@ struct SpacesSettingsView: View {
                     // rendering an empty list or — worse — flagging every binding as orphaned.
                     VStack(alignment: .leading, spacing: DesignSystem.Spacing.md) {
                         Label(
-                            "Couldn't read your desktops just now. Your saved shortcuts are still active - click Refresh or reopen this tab to see them.",
+                            "Couldn't read your desktops just now. Your saved shortcuts are still active — click Refresh or reopen this tab to see them.",
                             systemImage: "exclamationmark.triangle"
                         )
                         .font(.callout)
                         .foregroundStyle(.secondary)
+                        // App button family (this recovery button is outside a SettingsCard, so it
+                        // doesn't inherit the card's baked style and would otherwise be system-default).
                         Button("Refresh") { refresh() }
+                            .buttonStyle(.secondaryAccent)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.vertical, DesignSystem.Spacing.sm)
@@ -188,6 +208,8 @@ struct SpacesSettingsView: View {
 
                 VStack(alignment: .leading, spacing: 2) {
                     Text(title(for: info))
+                        .lineLimit(1)
+                        .truncationMode(.tail)
                     if info.isCurrent {
                         Text("Current")
                             .font(.caption)
@@ -206,6 +228,7 @@ struct SpacesSettingsView: View {
                         .labelsHidden()
                         .controlSize(.small)  // match the Applications pane's inline switch size
                         .help("Enable or disable this shortcut")
+                        .accessibilityLabel("Enable shortcut for \(title(for: info))")
 
                     Button(role: .destructive) {
                         deletionTarget = SpaceDeletionTarget(position: info.position, name: title(for: info))
@@ -214,6 +237,8 @@ struct SpacesSettingsView: View {
                     }
                     .buttonStyle(.borderless)
                     .help("Clear shortcut")
+                    // Icon-only control: `.help` is a tooltip, not a VoiceOver label, so name the target.
+                    .accessibilityLabel("Clear shortcut for \(title(for: info))")
                 }
             }
 
@@ -282,6 +307,7 @@ struct SpacesSettingsView: View {
             }
             .buttonStyle(.borderless)
             .help("Remove this orphaned binding")
+            .accessibilityLabel("Remove orphaned binding for Desktop \(position)")
         }
         .padding(.vertical, 4)
     }
@@ -298,6 +324,7 @@ struct SpacesSettingsView: View {
             Spacer()
             if canOfferDefaults {
                 Button("Use ⌃⌘1–9") { settings.applyDefaultSpaceShortcuts(upTo: liveSpaces.count) }
+                    .buttonStyle(.secondaryAccent)  // app button family; secondary/footer tier
                     .controlSize(.small)
                     .help("Bind Ctrl+Cmd+1 through 9 to the first nine desktops")
             }
@@ -311,7 +338,10 @@ struct SpacesSettingsView: View {
             message: "Grant Accessibility permission so Hither can list your desktops and fullscreen apps, then reopen this tab.",
             tint: .purple
         ) {
+            // The sole call-to-action of a full empty state → primary style (matches the Applications
+            // pane's empty-state CTA), not the secondary/footer tier used for the offers above.
             Button("Refresh") { refresh() }
+                .buttonStyle(.primaryGradient)
         }
     }
 

@@ -49,10 +49,11 @@ struct SearchSwitchSettingsView: View {
                     Picker("Match", selection: settings.paletteBinding(\.matchScope)) {
                         ForEach(PaletteMatchScope.allCases, id: \.self) { Text($0.label).tag($0) }
                     }
-                    Stepper(value: settings.paletteBinding(\.maxResults), in: 0...50, step: 5) {
-                        HStack {
-                            Text("Limit results")
-                            Spacer()
+                    // Wrapped in LabeledContent so it inherits CardRowLabeledContentStyle exactly like
+                    // the Order/Match Pickers above (a bare Stepper hugs its label — no StepperStyle hook
+                    // exists — so its value read-out would sit at the leading edge instead of trailing).
+                    LabeledContent("Limit results") {
+                        Stepper(value: settings.paletteBinding(\.maxResults), in: 0...50, step: 5) {
                             Text(
                                 settings.config.palette.maxResults == 0
                                     ? "No limit" : "\(settings.config.palette.maxResults)"
@@ -67,7 +68,7 @@ struct SearchSwitchSettingsView: View {
                 SettingsCard(header: "Excluded Apps") {
                     let excluded = settings.config.palette.excludedBundleIds
                     if excluded.isEmpty {
-                        Text("No apps excluded - every app's windows appear.")
+                        Text("No apps excluded — every app's windows appear.")
                             .foregroundStyle(.secondary).font(.callout)
                     } else {
                         ForEach(excluded, id: \.self) { bundleId in
@@ -86,6 +87,7 @@ struct SearchSwitchSettingsView: View {
                                 }
                                 .buttonStyle(.plain)
                                 .help("Show this app again")
+                                .accessibilityLabel("Stop excluding \(appName(for: bundleId))")
                             }
                         }
                     }

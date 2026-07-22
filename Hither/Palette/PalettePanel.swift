@@ -1,9 +1,11 @@
 import Cocoa
 import SwiftUI
 
-/// The command palette's floating panel. Unlike `SwitcherPanel` (non-activating, keyboard-cycle-only),
-/// this one BECOMES KEY so its search field can accept typing — so it captures the previously-frontmost
-/// app before stealing focus, and the controller restores it (or focuses the chosen window) on close.
+/// The command palette's floating panel. Like `SwitcherPanel` it is NON-ACTIVATING (so opening it never
+/// reorders Hither's other windows — e.g. an open Settings window — to the front), but unlike the
+/// keyboard-cycle-only switcher HUD it BECOMES KEY so its search field can accept typing. It still
+/// captures the previously-frontmost app before taking key focus, and the controller restores it (or
+/// focuses the chosen window) on close.
 final class PalettePanel: NSPanel, NSWindowDelegate {
 
     private let model: PaletteViewModel
@@ -19,8 +21,15 @@ final class PalettePanel: NSPanel, NSWindowDelegate {
         self.model = model
         self.hostingView = content
         super.init(
+            // `.nonactivatingPanel` lets the panel become key and accept typing WITHOUT activating the
+            // whole app (the documented purpose of the flag). Without it, present() had to call
+            // `NSApp.activate(ignoringOtherApps:)` to route keystrokes to the search field — which
+            // reorders ALL of Hither's ordered-in windows to the front, so an open Settings window (with
+            // its `.moveToActiveSpace` behavior) got yanked forward every time the palette opened. This
+            // makes the palette behave like the non-activating App Switcher HUD: it floats over whatever
+            // you're in and disturbs nothing else.
             contentRect: NSRect(x: 0, y: 0, width: 640, height: 200),
-            styleMask: [.borderless],
+            styleMask: [.borderless, .nonactivatingPanel],
             backing: .buffered,
             defer: false
         )
@@ -75,12 +84,30 @@ final class PalettePanel: NSPanel, NSWindowDelegate {
         // Pin the window to the theme's scheme so the glass/material backing and the key-window
         // search-field chrome can't track the OS (nil = Follow System + System, which keeps following it).
         appearance = model.appearance.resolved.panelAppearance
-        alphaValue = 1
+        // Order in at alpha 0 and fade the WINDOW in (mirrors SwitcherPanel), so the isPresented=false
+        // frame — where the card/glass background paints opaque but the inner content is still gated to
+        // opacity 0 — is never shown as an empty rounded rectangle. The glass still rasterizes opaque and
+        // static within its SwiftUI layer at order-front (paying its one-time Liquid Glass cost on frame
+        // 0), so the window-alpha fade doesn't reintroduce the first-open glass hitch.
+        alphaValue = 0
         model.isPresented = false
         hasBecomeKey = false
-        NSApp.activate(ignoringOtherApps: true)
+        // A `.nonactivatingPanel` becomes key on its own via makeKeyAndOrderFront — do NOT call
+        // `NSApp.activate(ignoringOtherApps:)`, which would reorder every ordered-in Hither window
+        // (notably an open Settings window) to the front along with the palette.
         makeKeyAndOrderFront(nil)
         orderFrontRegardless()
+        // Fade the window in (mirrors SwitcherPanel). Do NOT call `invalidateShadow()` here: forcing a
+        // shadow recompute while alpha is still ~0 makes the WindowServer sample a near-empty alpha mask
+        // and fall back to the RECTANGULAR content frame — baking in a square shadow that peeks out
+        // behind the rounded corners as the card fades up. AppKit computes the borderless window's shadow
+        // lazily from the composited rounded surface at the end of the display transaction (that's why
+        // SwitcherPanel, which never invalidates, is correct), so leaving it alone yields a rounded
+        // shadow. The panel never changes shape after order-in, so no invalidation is ever needed.
+        NSAnimationContext.runAnimationGroup { context in
+            context.duration = 0.16
+            animator().alphaValue = 1
+        }
         // Accessory-app activation can lose the first makeKey race; re-assert key on the next tick so
         // the search field reliably focuses (and flip `isPresented` to spring the card in).
         DispatchQueue.main.async { [weak self] in
@@ -94,6 +121,11 @@ final class PalettePanel: NSPanel, NSWindowDelegate {
     /// app or the chosen window).
     func hide() {
         model.isPresented = false
+        // Drop alpha to 0 BEFORE orderOut (mirrors SwitcherPanel.teardown): an orderOut alone can lag at
+        // the WindowServer, letting this still-composited all-Spaces panel ride a commit's cross-Space
+        // swipe and flash on the destination Space. Setting alphaValue directly commits synchronously, so
+        // the surface contributes nothing visible even if the order-out is briefly deferred.
+        alphaValue = 0
         orderOut(nil)
     }
 

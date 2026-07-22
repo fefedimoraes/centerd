@@ -84,18 +84,20 @@ enum WindowActivator {
             }
 
             if crossed, let targetSpace, let displayUUID = SpaceManager.displayUUID(forSpace: targetSpace) {
-                // Ordinary (non-fullscreen) cross-Space window: the front-switch + make-key + raise
-                // diagonal slide (macOS animates it) usually commits. If it doesn't, fall back to the
-                // swipe — WITHOUT re-attempting `directFocus` inside `switchToPosition` (we just tried it).
+                // Ordinary (non-fullscreen) cross-Space window: move the screen with the INSTANT,
+                // animation-free swipe (the SAME path the fullscreen target above takes) so a desktop
+                // switch no longer shows macOS's diagonal slide — matching the fullscreen/same-Space
+                // experience. THEN focus the specific window: its Space is now current, so `directFocus`
+                // takes its already-on-Space branch (front + make-key + raise + main, no second slide),
+                // which is what actually raises the intended window on a multi-window desktop (a bare
+                // swipe only moves the Space, leaving whatever was frontmost there). If the swipe didn't
+                // land (rare dropped gesture), `directFocus`'s cross-Space path still commits as a fallback.
                 Log.activate.debug("cross-space wid=\(wid) targetSpace=\(targetSpace) display=\(displayUUID, privacy: .public)")
-                let committed = directFocus(
+                SpaceManager.switchToSpaceContaining(
+                    wid: wid, originFrontPid: originFrontPid, skipDirectFocus: true)
+                directFocus(
                     wid: wid, pid: pid, element: element,
                     targetSpace: targetSpace, displayUUID: displayUUID, originFrontPid: originFrontPid)
-                if !committed {
-                    Log.activate.info("directFocus did not commit; swipe fallback")
-                    SpaceManager.switchToSpaceContaining(
-                        wid: wid, originFrontPid: originFrontPid, skipDirectFocus: true)
-                }
             } else {
                 // Same-Space (or the hosting Space is unknown): the proven inline front-switch +
                 // make-key + raise, with a stale-element retry (Electron rebuilds its a11y node).
