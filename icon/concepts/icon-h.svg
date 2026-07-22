@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Concept H — "Leap between Spaces": two rounded panes side by side (two Spaces),
+     a bold arc jumping the gap carrying a tiny window. The cross-Space story itself. -->
+<svg width="1024" height="1024" viewBox="0 0 1024 1024" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#6E6AF0"/>
+      <stop offset="1" stop-color="#9B4FD8"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Layer 1: background tile -->
+  <rect x="64" y="64" width="896" height="896" rx="201" fill="url(#bg)"/>
+
+  <!-- Layer 2: two Spaces (left ghost, right ghost) — landscape panes like desktops -->
+  <rect x="148" y="440" width="330" height="340" rx="44" fill="#FFFFFF" opacity="0.28"/>
+  <rect x="546" y="440" width="330" height="340" rx="44" fill="#FFFFFF" opacity="0.28"/>
+
+  <!-- Layer 3: the leap — arc from left Space to right, solid window landing -->
+  <path d="M 300 470 C 360 240, 660 240, 716 460" fill="none" stroke="#FFFFFF" stroke-width="44" stroke-linecap="round"/>
+  <!-- The traveling window (solid) landing centered in the right Space -->
+  <g>
+    <rect x="596" y="520" width="230" height="184" rx="32" fill="#FFFFFF"/>
+    <line x1="596" y1="572" x2="826" y2="572" stroke="#7E5CE4" stroke-width="20"/>
+    <g fill="#7E5CE4">
+      <circle cx="634" cy="546" r="10"/>
+      <circle cx="668" cy="546" r="10"/>
+    </g>
+  </g>
+</svg>

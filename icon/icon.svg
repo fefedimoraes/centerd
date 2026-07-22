@@ -1,35 +1,42 @@
 <?xml version="1.0" encoding="UTF-8"?>
+<!-- App icon (detailed variant, 128pt+ slots): the switcher HUD itself — a dark plum tile of
+     window rows with the selected row as a hot magenta→orange pill and the current-window dot
+     glowing orange. Vector recreation of icon/selected_image.png, laid out on the standard
+     1024 grid (tile 64..960, rx 201). Layers (Icon Composer order): tile / rows / pill. -->
 <svg width="1024" height="1024" viewBox="0 0 1024 1024" xmlns="http://www.w3.org/2000/svg">
   <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#3E8BFF"/>
-      <stop offset="1" stop-color="#0B47C2"/>
+    <linearGradient id="tile" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2A2937"/>
+      <stop offset="1" stop-color="#1D1B28"/>
     </linearGradient>
+    <linearGradient id="pill" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#B51E9F"/>
+      <stop offset="0.5" stop-color="#E0567A"/>
+      <stop offset="1" stop-color="#F98838"/>
+    </linearGradient>
+    <radialGradient id="dotGlow" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#FFB636" stop-opacity="0.55"/>
+      <stop offset="1" stop-color="#FFB636" stop-opacity="0"/>
+    </radialGradient>
   </defs>
 
-  <!-- App tile: rounded "squircle" background -->
-  <rect x="64" y="64" width="896" height="896" rx="201" fill="url(#bg)"/>
+  <!-- Layer 1: the tile -->
+  <rect x="64" y="64" width="896" height="896" rx="201" fill="url(#tile)"/>
 
-  <!-- Window: a rounded rect with a title bar, representing the target app window -->
-  <g fill="none" stroke="#FFFFFF" stroke-width="34" stroke-linejoin="round">
-    <rect x="236" y="276" width="552" height="472" rx="56"/>
-  </g>
-  <!-- Title bar separator -->
-  <line x1="236" y1="372" x2="788" y2="372" stroke="#FFFFFF" stroke-width="34"/>
-  <!-- Traffic-light dots -->
-  <g fill="#FFFFFF">
-    <circle cx="300" cy="324" r="15"/>
-    <circle cx="352" cy="324" r="15"/>
-    <circle cx="404" cy="324" r="15"/>
-  </g>
+  <!-- Layer 2: window rows -->
+  <!-- Row 1: inactive window — gray dot + bright title bar -->
+  <circle cx="182" cy="167" r="34" fill="#6E6A78"/>
+  <rect x="255" y="146" width="381" height="42" rx="21" fill="#ACB0BB"/>
 
-  <!-- Centering crosshair + target at the window's center (512, 560) -->
-  <g stroke="#FFFFFF" stroke-width="30" stroke-linecap="round" fill="none">
-    <line x1="512" y1="452" x2="512" y2="492"/>
-    <line x1="512" y1="628" x2="512" y2="668"/>
-    <line x1="404" y1="560" x2="444" y2="560"/>
-    <line x1="580" y1="560" x2="620" y2="560"/>
-    <circle cx="512" cy="560" r="64"/>
-  </g>
-  <circle cx="512" cy="560" r="20" fill="#FFFFFF"/>
+  <!-- Row 2: the current window — glowing orange dot + dim bar -->
+  <circle cx="232" cy="351" r="86" fill="url(#dotGlow)"/>
+  <circle cx="232" cy="351" r="30" fill="#FFB636"/>
+  <rect x="308" y="330" width="446" height="42" rx="21" fill="#726E7D"/>
+
+  <!-- Row 4: inactive window bar (below the pill) -->
+  <rect x="308" y="805" width="276" height="42" rx="21" fill="#696870"/>
+
+  <!-- Layer 3: the selected row — gradient pill with the window slot -->
+  <rect x="150" y="485" width="714" height="197" rx="98" fill="url(#pill)"/>
+  <rect x="308" y="559" width="334" height="50" rx="25" fill="#0A0A0C"/>
 </svg>

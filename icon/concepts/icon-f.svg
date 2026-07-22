@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Concept F — "Deck": a fanned hand of windows like cards, the chosen one raised.
+     The switcher-as-card-trick: many windows, yours pops. -->
+<svg width="1024" height="1024" viewBox="0 0 1024 1024" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#6E6AF0"/>
+      <stop offset="1" stop-color="#9B4FD8"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Layer 1: background tile -->
+  <rect x="64" y="64" width="896" height="896" rx="201" fill="url(#bg)"/>
+
+  <!-- Layer 2: fanned back cards (rotated windows, translucent) -->
+  <g fill="#FFFFFF">
+    <rect x="238" y="360" width="340" height="420" rx="44" opacity="0.25" transform="rotate(-16 408 570)"/>
+    <rect x="330" y="330" width="340" height="430" rx="44" opacity="0.45" transform="rotate(-7 500 545)"/>
+  </g>
+
+  <!-- Layer 3: the chosen window, upright and raised -->
+  <g transform="rotate(4 610 520)">
+    <rect x="440" y="280" width="360" height="460" rx="48" fill="#FFFFFF"/>
+    <line x1="440" y1="376" x2="800" y2="376" stroke="#7E5CE4" stroke-width="28"/>
+    <g fill="#7E5CE4">
+      <circle cx="500" cy="328" r="15"/>
+      <circle cx="552" cy="328" r="15"/>
+    </g>
+  </g>
+</svg>

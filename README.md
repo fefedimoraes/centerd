@@ -2,6 +2,8 @@
   <img src="icon/icon.svg" width="144" height="144"/>
 </h1>
 
+<!-- TODO: update fefedimoraes/centerd URLs throughout once the GitHub repo is renamed
+     (old URLs 301-redirect, so they keep working in the meantime). -->
 <p align="center">
   <a href="https://github.com/fefedimoraes/centerd/releases/latest">
     <img alt="GitHub release (latest SemVer)" src="https://img.shields.io/github/v/release/fefedimoraes/centerd?sort=semver">
@@ -10,34 +12,68 @@
   <img src="https://img.shields.io/github/license/fefedimoraes/centerd" alt="MIT License" />
 </p>
 
-# centerd
+# Hither
 
-`centerd` is a macOS background agent that lets you bind keyboard shortcuts to specific
-applications, so you can jump straight to the app you want instead of cycling through
-everything with <kbd>⌘</kbd> + <kbd>Tab</kbd>.
+**Hither** (formerly `centerd`) is a macOS background agent that lets you bind keyboard
+shortcuts to specific applications, so you can jump straight to the app you want instead of
+cycling through everything with <kbd>⌘</kbd> + <kbd>Tab</kbd>. Come hither: the window comes
+to you.
 
-Press a binding and `centerd`:
+Press a binding and Hither:
 
 - **Switches to the app** if it is running with a single window — and (optionally) centers
-  the mouse cursor in that window (hence the name), so you are immediately ready to use it.
+  the mouse cursor in that window, so you are immediately ready to use it.
 - **Shows a window switcher** if the app has multiple windows: an Alt-Tab-style vertical
   list of window titles. Hold the modifiers and tap the main key to cycle the selection;
   release the modifiers to commit.
 - **Launches the app** if it is not running (when `launch-application` is enabled).
 
-Fullscreen windows on other desktops are supported — `centerd` switches Spaces to reach a
+Fullscreen windows on other desktops are supported — Hither switches Spaces to reach a
 native-fullscreen window living on another desktop.
+
+## Installation
+
+### Homebrew (recommended)
+
+```sh
+brew install --cask fefedimoraes/tap/hither
+```
+
+The app is **self-signed and not notarized** (there is no Apple Developer account behind it),
+so Gatekeeper would normally block it. The cask removes the quarantine attribute on install,
+so it launches without any prompt. Upgrade later with `brew upgrade --cask hither`. The old
+`centerd` cask is deprecated and points at `hither`.
+
+### Direct download
+
+1. Download `hither-<version>.zip` from the
+   [latest release](https://github.com/fefedimoraes/centerd/releases/latest) and unzip it into
+   `/Applications`.
+2. Verify the download if you like: each release page lists the archive's SHA-256 — compare it
+   against `shasum -a 256 hither-<version>.zip`.
+3. Because the app is not notarized, Gatekeeper blocks the first launch. On **macOS 15 and
+   later**, right-click → Open no longer bypasses this; the only supported path is:
+   1. Double-click `Hither.app` — macOS says it can't verify the app. Click **Done** (not
+      "Move to Trash").
+   2. Open **System Settings → Privacy & Security**, scroll down to the security section, and
+      click **Open Anyway** next to the Hither message.
+   3. Confirm **Open Anyway** in the follow-up dialog.
 
 ## Getting started
 
-On first launch `centerd` shows a short setup window that walks you through the two
-permissions it needs (**Accessibility** and **Input Monitoring**), each with a button that
-opens the right pane in System Settings. As soon as you grant them, `centerd` starts working
-immediately — **no restart required**. A configuration file is created for you automatically,
-so there is nothing to hand-write to begin with.
+On first launch Hither shows a short setup window that walks you through the one
+permission it needs (**Accessibility**), with a button that opens the right pane in System
+Settings. As soon as you grant it, Hither starts working immediately — **no restart
+required**. A configuration file is created for you automatically, so there is nothing to
+hand-write to begin with.
 
-Add your first shortcut from **Settings → Shortcuts**: pick an app and record a key
-combination.
+Upgrading from centerd? Hither migrates your config and settings automatically on first
+launch (your old `~/.config/centerd/config.json` is copied, not deleted). Because the app's
+bundle identifier changed, macOS treats Hither as a new app — you will need to grant
+Accessibility once more.
+
+Add your first shortcut from **Settings → App Switcher → Shortcuts**: pick an app and record a
+key combination.
 
 ## The window switcher
 
@@ -58,23 +94,29 @@ panel only appears if you keep holding past a short, configurable delay.
 
 ## Settings
 
-`centerd` lives in the menu bar. Its status item opens:
+Hither lives in the menu bar. Its status item opens:
 
-- **Settings…** — a native settings window with three tabs:
-  - **General** — switching behavior, appearance (size, theme, title truncation), the
-    switcher display delay and screen placement, in-switcher action keys, and toggles for
-    hot-reload and launch-at-login.
-  - **Shortcuts** — add, edit, enable/disable, and delete app bindings, with an app picker
-    that fills in the bundle identifier for you and a live shortcut recorder.
-  - **Help** — a quick guide to building shortcuts and using the switcher.
-- **Open Config File** — open `~/.config/centerd/config.json` in your editor.
+- **Settings…** — a native settings window with a grouped sidebar:
+  - **Home** — your switcher at a glance.
+  - **General** — config file, launch at login, and update checking.
+  - **App Switcher** — **Behavior** (display delay, screen placement, in-switcher action
+    keys), **Shortcuts** (add, edit, enable/disable, and delete app bindings, with an app
+    picker that fills in the bundle identifier for you and a live shortcut recorder), and
+    **Appearance** (theme, size, and transparency of the switcher overlay).
+  - **Desktop Switcher** — bind shortcuts to desktops by their left-to-right position.
+  - **Search Switcher** — **Behavior** and **Appearance** of the search-every-window palette.
+  - **Help & About** — a quick guide to building shortcuts, and bug reports / feature
+    requests / supporting development.
+- **Check for Updates…** — compare the running version against the latest GitHub release.
+- **Open Config File** — open `~/.config/hither/config.json` in your editor.
 - **Reload Config** — re-read the configuration file on demand.
 - **Grant Permissions…** — re-open the setup window (shown while a permission is missing).
-- **Quit centerd** — exit the agent.
+- **Quit Hither** — exit the agent.
 
 ## Configuration
 
-Everything the settings window changes is stored in `~/.config/centerd/config.json`. With
+Everything the settings window changes is stored in `~/.config/hither/config.json` (migrated
+automatically from `~/.config/centerd/config.json` on first launch). With
 `hot-reload-config` enabled, the file is watched and changes apply automatically — so you can
 edit it by hand or let another tool manage it.
 
@@ -121,7 +163,8 @@ ignored (the last good configuration is kept).
 | `center-mouse-cursor`       | `true`         | Center the mouse cursor in the destination window after switching (vs. leaving it untouched).|
 | `launch-application`        | `true`         | Launch a bound application that is not currently running.                                    |
 | `hot-reload-config`         | `true`         | Watch the config file and reload it automatically when it changes.                           |
-| `launch-at-login`           | `false`        | Register `centerd` to start automatically at login.                                          |
+| `check-for-updates`         | `true`         | Check GitHub for a newer release on launch and daily, and notify (never self-installs).      |
+| `launch-at-login`           | `false`        | Register Hither to start automatically at login.                                             |
 | `include-minimized-windows` | `true`         | List minimized windows in the switcher and restore them on commit.                           |
 | `reverse-cycle-with-shift`  | `true`         | Hold Shift while cycling to move the selection up (when Shift isn't part of the shortcut).   |
 | `type-to-filter`            | `true`         | Filter the switcher's window list by typing part of a title.                                 |
@@ -151,23 +194,32 @@ keyboard layouts.
 
 ## Permissions
 
-`centerd` requires **Accessibility** permission to focus and raise windows and move the mouse,
-and **Input Monitoring** to listen for the global shortcuts. The setup window shows the status
-of each and links straight to the relevant System Settings pane; grant both and the agent
-begins working without a relaunch. Without these permissions the agent cannot function.
+Hither requires only **Accessibility** permission: it covers reading window titles, focusing
+and raising windows, moving the mouse, and the active event tap that watches for the global
+shortcuts (macOS gates active taps behind Accessibility, not Input Monitoring). The setup window
+shows its status and links straight to the relevant System Settings pane; grant it and the agent
+begins working without a relaunch. Without this permission the agent cannot function.
 
 ## Running
 
-`centerd` runs as a background agent (`LSUIElement`): it has no Dock icon and no main window.
+Hither runs as a background agent (`LSUIElement`): it has no Dock icon and no main window.
 It lives in the menu bar, where the status item icon reflects whether it's active or still
 needs permissions.
 
-## Building
+## Diagnostics
 
-Open the project in Xcode and build/run the `centerd` scheme, or from the command line:
+Hither logs through the unified logging system under the `com.bearforge.hither` subsystem:
 
 ```sh
-xcodebuild -project centerd.xcodeproj -scheme centerd -configuration Debug build
+log stream --predicate 'subsystem == "com.bearforge.hither"'
+```
+
+## Building
+
+Open the project in Xcode and build/run the `Hither` scheme, or from the command line:
+
+```sh
+xcodebuild -project Hither.xcodeproj -scheme Hither -configuration Debug build
 ```
 
 ## Architecture

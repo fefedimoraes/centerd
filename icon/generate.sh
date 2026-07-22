@@ -12,7 +12,7 @@
 set -euo pipefail
 
 ICON_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-ASSET_DIR="$ICON_DIR/../centerd/Assets.xcassets/AppIcon.appiconset"
+ASSET_DIR="$ICON_DIR/../Hither/Assets.xcassets/AppIcon.appiconset"
 SVG_DETAIL="$ICON_DIR/icon.svg"
 SVG_SMALL="$ICON_DIR/icon-small.svg"
 

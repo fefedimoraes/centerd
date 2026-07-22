@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Concept G — "Finder's eye": the search palette identity — a bold command-bar
+     with a caret and a window materializing behind it. -->
+<svg width="1024" height="1024" viewBox="0 0 1024 1024" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#6E6AF0"/>
+      <stop offset="1" stop-color="#9B4FD8"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Layer 1: background tile -->
+  <rect x="64" y="64" width="896" height="896" rx="201" fill="url(#bg)"/>
+
+  <!-- Layer 2: window behind, materializing (outline) -->
+  <g fill="none" stroke="#FFFFFF" stroke-width="32" stroke-linejoin="round" opacity="0.55">
+    <rect x="292" y="220" width="440" height="340" rx="48"/>
+    <line x1="292" y1="308" x2="732" y2="308" stroke-width="28"/>
+  </g>
+
+  <!-- Layer 3: the command bar, solid, front and center -->
+  <g>
+    <rect x="212" y="580" width="600" height="180" rx="56" fill="#FFFFFF"/>
+    <!-- Typing caret -->
+    <rect x="296" y="620" width="26" height="100" rx="13" fill="#7E5CE4"/>
+    <!-- Ghost text dashes -->
+    <g fill="#7E5CE4" opacity="0.45">
+      <rect x="362" y="646" width="150" height="48" rx="24"/>
+      <rect x="540" y="646" width="90" height="48" rx="24"/>
+    </g>
+  </g>
+</svg>
