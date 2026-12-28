@@ -6,8 +6,19 @@
 	objectVersion = 77;
 	objects = {
 
+/* Begin PBXContainerItemProxy section */
+		ED6F52012FE51250000C333E /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = ED6F51292FE5124F000C333E /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = ED6F51302FE5124F000C333E;
+			remoteInfo = centerd;
+		};
+/* End PBXContainerItemProxy section */
+
 /* Begin PBXFileReference section */
 		ED6F51312FE5124F000C333E /* centerd.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = centerd.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		ED6F52002FE51250000C333E /* centerdTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = centerdTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -16,10 +27,22 @@
 			path = centerd;
 			sourceTree = "<group>";
 		};
+		ED6F52022FE51250000C333E /* centerdTests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = centerdTests;
+			sourceTree = "<group>";
+		};
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
 		ED6F512E2FE5124F000C333E /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		ED6F52042FE51250000C333E /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -33,6 +56,7 @@
 			isa = PBXGroup;
 			children = (
 				ED6F51332FE5124F000C333E /* centerd */,
+				ED6F52022FE51250000C333E /* centerdTests */,
 				ED6F51322FE5124F000C333E /* Products */,
 			);
 			sourceTree = "<group>";
@@ -41,6 +65,7 @@
 			isa = PBXGroup;
 			children = (
 				ED6F51312FE5124F000C333E /* centerd.app */,
+				ED6F52002FE51250000C333E /* centerdTests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -70,6 +95,29 @@
 			productReference = ED6F51312FE5124F000C333E /* centerd.app */;
 			productType = "com.apple.product-type.application";
 		};
+		ED6F52062FE51250000C333E /* centerdTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = ED6F52092FE51250000C333E /* Build configuration list for PBXNativeTarget "centerdTests" */;
+			buildPhases = (
+				ED6F52032FE51250000C333E /* Sources */,
+				ED6F52042FE51250000C333E /* Frameworks */,
+				ED6F52052FE51250000C333E /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				ED6F520A2FE51250000C333E /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				ED6F52022FE51250000C333E /* centerdTests */,
+			);
+			name = centerdTests;
+			packageProductDependencies = (
+			);
+			productName = centerdTests;
+			productReference = ED6F52002FE51250000C333E /* centerdTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -82,6 +130,10 @@
 				TargetAttributes = {
 					ED6F51302FE5124F000C333E = {
 						CreatedOnToolsVersion = 26.5;
+					};
+					ED6F52062FE51250000C333E = {
+						CreatedOnToolsVersion = 26.5;
+						TestTargetID = ED6F51302FE5124F000C333E;
 					};
 				};
 			};
@@ -100,12 +152,20 @@
 			projectRoot = "";
 			targets = (
 				ED6F51302FE5124F000C333E /* centerd */,
+				ED6F52062FE51250000C333E /* centerdTests */,
 			);
 		};
 /* End PBXProject section */
 
 /* Begin PBXResourcesBuildPhase section */
 		ED6F512F2FE5124F000C333E /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		ED6F52052FE51250000C333E /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -122,7 +182,22 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		ED6F52032FE51250000C333E /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		ED6F520A2FE51250000C333E /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = ED6F51302FE5124F000C333E /* centerd */;
+			targetProxy = ED6F52012FE51250000C333E /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
 		ED6F513A2FE51250000C333E /* Debug */ = {
@@ -262,6 +337,12 @@
 					"@executable_path/../Frameworks",
 				);
 				MARKETING_VERSION = 1.0;
+				OTHER_LDFLAGS = (
+					"$(inherited)",
+					"-F/System/Library/PrivateFrameworks",
+					"-framework",
+					SkyLight,
+				);
 				PRODUCT_BUNDLE_IDENTIFIER = com.fefedimoraes.centerd;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				REGISTER_APP_GROUPS = YES;
@@ -293,6 +374,12 @@
 					"@executable_path/../Frameworks",
 				);
 				MARKETING_VERSION = 1.0;
+				OTHER_LDFLAGS = (
+					"$(inherited)",
+					"-F/System/Library/PrivateFrameworks",
+					"-framework",
+					SkyLight,
+				);
 				PRODUCT_BUNDLE_IDENTIFIER = com.fefedimoraes.centerd;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				REGISTER_APP_GROUPS = YES;
@@ -302,6 +389,48 @@
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
 				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+		ED6F52072FE51250000C333E /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				"CODE_SIGN_IDENTITY[sdk=macosx*]" = "-";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.fefedimoraes.centerdTests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/centerd.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/centerd";
+			};
+			name = Debug;
+		};
+		ED6F52082FE51250000C333E /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				"CODE_SIGN_IDENTITY[sdk=macosx*]" = "-";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.fefedimoraes.centerdTests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/centerd.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/centerd";
 			};
 			name = Release;
 		};
@@ -322,6 +451,15 @@
 			buildConfigurations = (
 				ED6F513D2FE51250000C333E /* Debug */,
 				ED6F513E2FE51250000C333E /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		ED6F52092FE51250000C333E /* Build configuration list for PBXNativeTarget "centerdTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				ED6F52072FE51250000C333E /* Debug */,
+				ED6F52082FE51250000C333E /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

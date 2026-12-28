@@ -1,22 +1,23 @@
-import Cocoa
+import AppKit
+import CoreGraphics
 import SwiftUI
 
-/// A borderless, non-activating floating panel that hosts the switcher HUD.
+/// Borderless, non-activating floating HUD panel hosting `SwitcherView`.
 ///
-/// It must never become key or main: doing so would steal focus from the target application
-/// and break the window-raise on commit. Cycling is driven entirely by the event tap, so the
-/// panel ignores mouse events.
-public final class SwitcherPanel: NSPanel {
+/// Uses Liquid Glass (`glassEffect`) on macOS 26+ and `NSVisualEffectView(.hudWindow)` on
+/// macOS 14–25, honoring appearance, screen selection, and vertical placement settings.
+@MainActor
+public final class SwitcherPanel: NSPanel, SwitcherPresenting {
 
-    private let model: SwitcherViewModel
+    private let viewModel: SwitcherViewModel
     private let hostingView: NSHostingView<SwitcherView>
 
-    init(model: SwitcherViewModel) {
-        self.model = model
-        self.hostingView = NSHostingView(rootView: SwitcherView(model: model))
+    public init(viewModel: SwitcherViewModel) {
+        self.viewModel = viewModel
+        self.hostingView = NSHostingView(rootView: SwitcherView(viewModel: viewModel))
 
         super.init(
-            contentRect: NSRect(x: 0, y: 0, width: 360, height: 120),
+            contentRect: NSRect(x: 0, y: 0, width: PickerSize.regular.panelWidth, height: 120),
             styleMask: [.borderless, .nonactivatingPanel],
             backing: .buffered,
             defer: false
@@ -32,11 +33,8 @@ public final class SwitcherPanel: NSPanel {
         ignoresMouseEvents = true
 
         hostingView.translatesAutoresizingMaskIntoConstraints = false
-
         let container = NSView()
 
-        // On macOS 26+ the SwiftUI `glassEffect` is the visible surface, so we skip the
-        // NSVisualEffectView backing entirely. On earlier systems it provides the blurred HUD.
         if #available(macOS 26.0, *) {
             container.addSubview(hostingView)
         } else {
@@ -45,7 +43,7 @@ public final class SwitcherPanel: NSPanel {
             visualEffect.blendingMode = .behindWindow
             visualEffect.state = .active
             visualEffect.wantsLayer = true
-            visualEffect.layer?.cornerRadius = 12
+            visualEffect.layer?.cornerRadius = 14
             visualEffect.layer?.masksToBounds = true
             visualEffect.translatesAutoresizingMaskIntoConstraints = false
 
@@ -71,39 +69,93 @@ public final class SwitcherPanel: NSPanel {
     public override var canBecomeKey: Bool { false }
     public override var canBecomeMain: Bool { false }
 
-    /// Sizes the panel to fit its content, centers it on the display containing the mouse,
-    /// and fades it in.
-    func present() {
-        let fitting = hostingView.fittingSize
-        let mouseLocation = NSEvent.mouseLocation
-        let screen = NSScreen.screens.first { $0.frame.contains(mouseLocation) } ?? NSScreen.main
-        let visibleFrame = screen?.visibleFrame ?? NSRect(x: 0, y: 0, width: fitting.width, height: fitting.height)
-
-        let origin = NSPoint(
-            x: visibleFrame.midX - fitting.width / 2,
-            y: visibleFrame.midY - fitting.height / 2
-        )
-        setFrame(NSRect(origin: origin, size: fitting), display: true)
+    public func present(config: PickerUIConfig) {
+        applyAppearance(config.appearance)
+        positionPanel(config: config)
 
         alphaValue = 0
         orderFrontRegardless()
         NSAnimationContext.runAnimationGroup { context in
-            context.duration = 0.15
+            context.duration = 0.12
             animator().alphaValue = 1
         }
     }
 
-    /// Fades the panel out and removes it from screen.
-    func dismiss() {
+    public func refreshLayout(config: PickerUIConfig) {
+        applyAppearance(config.appearance)
+        let currentTop = frame.maxY
+        let fitting = fittingSize(for: config)
+        let origin = NSPoint(
+            x: frame.midX - fitting.width / 2,
+            y: currentTop - fitting.height
+        )
+        setFrame(NSRect(origin: origin, size: fitting), display: true)
+    }
+
+    public func dismiss() {
         NSAnimationContext.runAnimationGroup(
             { context in
-                context.duration = 0.1
+                context.duration = 0.08
                 animator().alphaValue = 0
             },
             completionHandler: { [weak self] in
-                self?.orderOut(nil)
+                Task { @MainActor [weak self] in
+                    self?.orderOut(nil)
+                }
             }
         )
     }
 
+    // MARK: - Private layout helpers
+
+    private func applyAppearance(_ setting: PickerAppearance) {
+        switch setting {
+        case .system:
+            appearance = nil
+        case .light:
+            appearance = NSAppearance(named: .aqua)
+        case .dark:
+            appearance = NSAppearance(named: .darkAqua)
+        }
+    }
+
+    private func fittingSize(for config: PickerUIConfig) -> NSSize {
+        hostingView.layoutSubtreeIfNeeded()
+        var size = hostingView.fittingSize
+        size.width = config.size.panelWidth
+        size.height = max(size.height, 84)
+        return size
+    }
+
+    private func positionPanel(config: PickerUIConfig) {
+        let size = fittingSize(for: config)
+        let screen = targetScreen(for: config.screen)
+        let visibleFrame = screen?.visibleFrame ?? NSRect(x: 0, y: 0, width: size.width, height: size.height)
+
+        let originX = visibleFrame.midX - size.width / 2
+        let margin: CGFloat = 88
+        let rawY: CGFloat
+        switch config.position {
+        case .top:
+            rawY = visibleFrame.maxY - size.height - margin
+        case .center:
+            rawY = visibleFrame.midY - size.height / 2
+        case .bottom:
+            rawY = visibleFrame.minY + margin
+        }
+        let clampedY = min(max(rawY, visibleFrame.minY + 16), visibleFrame.maxY - size.height - 16)
+        setFrame(NSRect(origin: NSPoint(x: originX, y: clampedY), size: size), display: true)
+    }
+
+    private func targetScreen(for preference: PickerScreen) -> NSScreen? {
+        switch preference {
+        case .cursor:
+            let mouse = NSEvent.mouseLocation
+            return NSScreen.screens.first { $0.frame.contains(mouse) } ?? NSScreen.main ?? NSScreen.screens.first
+        case .focused:
+            return NSScreen.main ?? NSScreen.screens.first
+        case .primary:
+            return NSScreen.screens.first
+        }
+    }
 }

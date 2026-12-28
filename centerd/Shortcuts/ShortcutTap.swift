@@ -1,58 +1,52 @@
 import Cocoa
 import CoreGraphics
+import os
 
-/// A resolved binding: a parsed shortcut plus the application it should target.
-nonisolated public struct ShortcutBinding {
-
-    /// The display name of the bound application (e.g. `"Google Chrome"`).
-    let displayName: String
-
-    /// The `CFBundleIdentifier` of the bound application.
-    let bundleId: String
-
-    /// The shortcut that triggers this binding.
-    let shortcut: ParsedShortcut
-
-}
-
-/// Receives shortcut events from the tap. All callbacks arrive on the main actor.
+/// Receives global shortcut triggers and active-session keyboard input on the main actor.
 @MainActor
 public protocol ShortcutTapDelegate: AnyObject {
-
-    /// A configured shortcut's full chord (modifiers + main key) was pressed.
-    /// Fires on every matching key-down while the modifiers are held.
+    var isSessionActive: Bool { get }
     func shortcutTriggered(_ binding: ShortcutBinding)
-
-    /// The modifiers of the most recently triggered shortcut were released.
-    func modifiersReleased()
-
+    /// Handles a key-down while a switcher session is active. Return `true` to swallow the event.
+    func handleSessionKeyDown(key: String, filterText: String?, modifiers: ShortcutModifiers) -> Bool
+    func modifiersChanged(_ modifiers: ShortcutModifiers)
 }
 
-public protocol ShortcutTap {
+/// Global keyboard event tap abstraction.
+@MainActor
+public protocol ShortcutTap: AnyObject {
+    var isRunning: Bool { get }
+    var isSuspended: Bool { get set }
 
-    /// Installs the event tap. Returns `false` if the process is not trusted or tap creation fails.
+    @discardableResult
     func start() -> Bool
-
-    /// Removes the event tap.
     func stop()
-
-    /// Replaces the set of active shortcut bindings.
     func update(shortcuts: [ParsedShortcut: ShortcutBinding])
-
 }
 
+/// Active `CGEventTap` (`.defaultTap`) installed on the main run loop.
+///
+/// The callback executes synchronously in sub-millisecond time and never performs Accessibility or
+/// window-server IPC — avoiding macOS tap timeouts and dropped shortcuts.
+@MainActor
 public final class SystemShortcutTap: ShortcutTap {
 
     private weak var delegate: ShortcutTapDelegate?
 
-    // These are only ever read/written on the main thread: the tap's run-loop source is
-    // installed on the main run loop, so its callback fires on the main thread.
+    // Accessed exclusively on the main thread (the CFRunLoopSource runs on CFRunLoopGetMain()).
     nonisolated(unsafe) private var shortcuts: [ParsedShortcut: ShortcutBinding] = [:]
-    nonisolated(unsafe) private var engagedModifiers: CGEventFlags = []
     nonisolated(unsafe) private var eventTap: CFMachPort?
     nonisolated(unsafe) private var runLoopSource: CFRunLoopSource?
+    nonisolated(unsafe) private var suspendedFlag = false
 
-    init(delegate: ShortcutTapDelegate) {
+    public var isRunning: Bool { eventTap != nil }
+
+    public var isSuspended: Bool {
+        get { suspendedFlag }
+        set { suspendedFlag = newValue }
+    }
+
+    public init(delegate: ShortcutTapDelegate) {
         self.delegate = delegate
     }
 
@@ -60,6 +54,7 @@ public final class SystemShortcutTap: ShortcutTap {
         self.shortcuts = shortcuts
     }
 
+    @discardableResult
     public func start() -> Bool {
         guard eventTap == nil else { return true }
 
@@ -70,11 +65,11 @@ public final class SystemShortcutTap: ShortcutTap {
                 place: .headInsertEventTap,
                 options: .defaultTap,
                 eventsOfInterest: CGEventMask(mask),
-                callback: shortcutTapCallback,
+                callback: systemShortcutTapCallback,
                 userInfo: Unmanaged.passUnretained(self).toOpaque()
             )
         else {
-            NSLog("centerd: failed to create event tap (missing Accessibility/Input Monitoring permission?)")
+            Log.shortcuts.warning("Failed to create CGEventTap (Accessibility permission missing or blocked)")
             return false
         }
 
@@ -84,6 +79,7 @@ public final class SystemShortcutTap: ShortcutTap {
 
         self.eventTap = tap
         self.runLoopSource = source
+        Log.shortcuts.info("Global CGEventTap started (\(self.shortcuts.count) active shortcut(s))")
         return true
     }
 
@@ -96,13 +92,10 @@ public final class SystemShortcutTap: ShortcutTap {
         }
         eventTap = nil
         runLoopSource = nil
-        engagedModifiers = []
+        Log.shortcuts.info("Global CGEventTap stopped")
     }
 
-    /// Synchronously handles a tapped event. Runs on the main thread (main run loop).
-    /// Returns `nil` to swallow the event, or the event itself to pass it through.
     nonisolated fileprivate func handle(type: CGEventType, event: CGEvent) -> Unmanaged<CGEvent>? {
-        // The system disables the tap on timeout or heavy input; re-enable and pass through.
         if type == .tapDisabledByTimeout || type == .tapDisabledByUserInput {
             if let tap = eventTap {
                 CGEvent.tapEnable(tap: tap, enable: true)
@@ -110,41 +103,52 @@ public final class SystemShortcutTap: ShortcutTap {
             return Unmanaged.passUnretained(event)
         }
 
+        if suspendedFlag {
+            return Unmanaged.passUnretained(event)
+        }
+
+        let modifiers = ShortcutModifiers(cgFlags: event.flags)
+
         if type == .flagsChanged {
-            // Never swallow modifier changes. Detect release of the engaged chord.
-            if !engagedModifiers.isEmpty,
-                !event.flags.intersection(ParsedShortcut.significantMask).isSuperset(of: engagedModifiers)
-            {
-                engagedModifiers = []
-                MainActor.assumeIsolated { delegate?.modifiersReleased() }
+            MainActor.assumeIsolated {
+                guard let delegate, delegate.isSessionActive else { return }
+                delegate.modifiersChanged(modifiers)
             }
             return Unmanaged.passUnretained(event)
         }
 
-        // keyDown: match against configured shortcuts using the layout-independent character.
-        guard let character = NSEvent(cgEvent: event)?.charactersIgnoringModifiers?.lowercased().first,
-            let binding = matchingBinding(character: character, flags: event.flags)
+        guard type == .keyDown else {
+            return Unmanaged.passUnretained(event)
+        }
+
+        guard let key = KeyboardLayoutMapper.canonicalKey(for: event) else {
+            return Unmanaged.passUnretained(event)
+        }
+
+        let filterText = KeyboardLayoutMapper.printableFilterText(for: event)
+        let sessionActive = MainActor.assumeIsolated { delegate?.isSessionActive ?? false }
+
+        if sessionActive {
+            let consumed = MainActor.assumeIsolated {
+                delegate?.handleSessionKeyDown(key: key, filterText: filterText, modifiers: modifiers) ?? false
+            }
+            return consumed ? nil : Unmanaged.passUnretained(event)
+        }
+
+        guard let parsed = ParsedShortcut(modifiers: modifiers, key: key),
+            let binding = shortcuts[parsed]
         else {
             return Unmanaged.passUnretained(event)
         }
 
-        engagedModifiers = binding.shortcut.modifiers
-        MainActor.assumeIsolated { delegate?.shortcutTriggered(binding) }
-        return nil  // swallow: the focused app must not also receive this key
-    }
-
-    nonisolated private func matchingBinding(character: Character, flags: CGEventFlags) -> ShortcutBinding? {
-        for (shortcut, binding) in shortcuts where shortcut.key == character && shortcut.matches(flags: flags) {
-            return binding
+        MainActor.assumeIsolated {
+            delegate?.shortcutTriggered(binding)
         }
         return nil
     }
-
 }
 
-/// Top-level C callback for the event tap. Must be `nonisolated` (a C function pointer cannot
-/// carry actor isolation) and recovers the tap instance via the `Unmanaged` refcon pattern.
-nonisolated private func shortcutTapCallback(
+nonisolated private func systemShortcutTapCallback(
     proxy: CGEventTapProxy,
     type: CGEventType,
     event: CGEvent,
