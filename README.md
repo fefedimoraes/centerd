@@ -47,6 +47,38 @@ Press a binding and `centerd`:
   **System Settings → Privacy & Security → Accessibility** that auto-arms global shortcuts
   the instant permission is granted — no restart needed.
 
+## Installation
+
+Requires macOS 14.0+ (Sonoma).
+
+### Homebrew (recommended)
+
+```sh
+brew install --cask fefedimoraes/tap/centerd
+```
+
+To upgrade or uninstall:
+
+```sh
+brew upgrade --cask centerd
+brew uninstall --cask centerd        # keep ~/.config/centerd/centerd.toml
+brew uninstall --cask --zap centerd  # also remove configuration and preferences
+```
+
+### Manual download
+
+Download the latest `centerd-<version>.zip` archive from
+[GitHub Releases](https://github.com/fefedimoraes/centerd/releases/latest), unzip it,
+and move `centerd.app` into `/Applications`.
+
+Because `centerd` is self-signed rather than Apple-notarized, manual downloads may be
+flagged by Gatekeeper on first launch. If macOS blocks opening it, strip the quarantine
+attribute:
+
+```sh
+xattr -dr com.apple.quarantine /Applications/centerd.app
+```
+
 ## The window switcher
 
 When a bound app has more than one window:
